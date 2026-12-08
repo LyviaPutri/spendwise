@@ -1,17 +1,19 @@
 import 'package:flutter/material.dart';
-import 'modules/expense/screens/main_navigation.dart'; // Merujuk ke navigasi utama
+import 'data/services/fcm_routing_service.dart';
+import 'modules/expense/screens/add_expense_screen.dart';
+import 'modules/expense/screens/expense_list_screen.dart';
+import 'modules/expense/screens/main_navigation.dart';
+import 'services/local_notification_service.dart';
 import 'services/notification_handler.dart';
-import 'services/local_notification_service.dart'; 
 
 void main() async {
-  // Wajib dipanggil sebelum runApp()
   WidgetsFlutterBinding.ensureInitialized();
-  
-  // 1. Alarm harian diaktifkan 
-   await LocalNotificationService.initialize();
-   await LocalNotificationService.scheduleDailyNotification();
 
-  // 2. Aktifkan pendengar notifikasi GoPay 
+  // 1. Alarm harian diaktifkan
+  await LocalNotificationService.initialize();
+  await LocalNotificationService.scheduleDailyNotification();
+
+  // 2. Aktifkan pendengar notifikasi GoPay
   NotificationHandler.startListening();
 
   runApp(const SpendWiseApp());
@@ -25,12 +27,16 @@ class SpendWiseApp extends StatelessWidget {
     return MaterialApp(
       title: 'SpendWise',
       debugShowCheckedModeBanner: false,
+      navigatorKey: FcmRoutingService.navigatorKey,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF2563EB)),
         useMaterial3: true,
       ),
-      // Layar awal disetel ke Navigasi Bawah
-      home: const MainNavigation(), 
+      home: const MainNavigation(),
+      routes: {
+        '/add-expense': (context) => const AddExpenseScreen(),
+        '/expenses': (context) => const ExpenseListScreen(),
+      },
     );
   }
 }
