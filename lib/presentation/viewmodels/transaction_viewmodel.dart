@@ -38,6 +38,19 @@ class TransactionViewModel extends ChangeNotifier {
     notifyListeners();
 
     try {
+      try {
+        await _repository.syncPendingExpenses();
+      } catch (syncError, syncStackTrace) {
+        if (kDebugMode) {
+          developer.log(
+            'Sinkronisasi pengeluaran tertunda gagal/offline: $syncError',
+            name: 'TransactionViewModel',
+            error: syncError,
+            stackTrace: syncStackTrace,
+          );
+        }
+      }
+
       final results = await Future.wait([
         _repository.getCategories(),
         _repository.getExpenses(),

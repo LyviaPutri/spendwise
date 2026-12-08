@@ -6,8 +6,9 @@ import '../../../presentation/widgets/transaction_state_view.dart';
 
 class BerandaScreen extends StatefulWidget {
   final TransactionViewModel? viewModel;
+  final VoidCallback? onSeeAllTap;
 
-  const BerandaScreen({super.key, this.viewModel});
+  const BerandaScreen({super.key, this.viewModel, this.onSeeAllTap});
 
   @override
   State<BerandaScreen> createState() => _BerandaScreenState();
@@ -155,7 +156,7 @@ class _BerandaScreenState extends State<BerandaScreen> {
             children: [
               const Text('Transaksi Terbaru', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
               TextButton(
-                onPressed: () {},
+                onPressed: widget.onSeeAllTap,
                 child: const Text('Lihat semua >', style: TextStyle(color: Color(0xFF2563EB))),
               ),
             ],

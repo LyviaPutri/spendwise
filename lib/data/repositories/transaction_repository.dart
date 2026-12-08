@@ -47,6 +47,39 @@ class TransactionRepository {
     return localId > 0;
   }
 
+  /// Mencoba menyinkronkan ulang seluruh pengeluaran lokal yang masih `is_synced = 0`.
+  /// Mengembalikan jumlah baris yang berhasil tersinkronkan.
+  Future<int> syncPendingExpenses() async {
+    final pendingRows = await _dbHelper.getUnsyncedExpenses();
+    if (pendingRows.isEmpty) return 0;
+
+    var syncedCount = 0;
+    for (final row in pendingRows) {
+      final rawId = row['id'];
+      final localId = rawId is int ? rawId : int.tryParse('$rawId');
+      if (localId == null || localId <= 0) continue;
+
+      final expense = ExpenseModel.fromJson(row);
+      final synced = await _apiClient.syncExpenseToServer(expense);
+      if (synced) {
+        await _dbHelper.markExpenseSynced(
+          localId,
+          updatedAt: DateTime.now().toIso8601String(),
+        );
+        syncedCount++;
+      }
+    }
+
+    if (syncedCount > 0 && kDebugMode) {
+      developer.log(
+        'Berhasil menyinkronkan $syncedCount pengeluaran tertunda.',
+        name: 'TransactionRepository',
+      );
+    }
+
+    return syncedCount;
+  }
+
   Future<void> deleteExpense(int id) async {
     await _dbHelper.deleteExpense(id);
   }

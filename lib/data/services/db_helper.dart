@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
 import '../../models/category_model.dart';
@@ -124,6 +124,17 @@ class DbHelper {
       where: 'id = ?',
       whereArgs: [id],
     );
+  }
+
+  Future<List<Map<String, dynamic>>> getUnsyncedExpenses() async {
+    final db = await database;
+    return db.rawQuery('''
+      SELECT expenses.*, categories.name AS category_name, categories.icon_name, categories.color_hex
+      FROM expenses
+      INNER JOIN categories ON expenses.category_id = categories.id
+      WHERE expenses.is_synced = 0
+      ORDER BY expenses.id ASC
+    ''');
   }
 
   Future<List> getExpenses() async {
