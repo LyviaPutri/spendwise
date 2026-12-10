@@ -66,11 +66,12 @@ class OcrService {
 
   static bool _isTotalLine(String text) {
     final low = text.toLowerCase();
-    final hasKeyword = low.contains('total') ||
+    // "ota" + l/1/i: tetap cocok walau huruf T salah baca atau hilang
+    final hasKeyword = RegExp(r'[o0]ta[l1i]').hasMatch(low) ||
         low.contains('jumlah') ||
         low.contains('tagihan');
     const excluded = [
-      'subtotal', 'sub total', 'tunai', 'kembali',
+      'sub', 'tunai', 'kembali',
       'item', 'qty', 'disc', 'diskon', 'hemat',
     ];
     return hasKeyword && !excluded.any(low.contains);
@@ -124,12 +125,16 @@ class OcrService {
       found.addAll(amounts);
     }
 
-    // 2. Cadangan: kalau tidak ketemu, ambil angka terbesar di seluruh struk
+        // 2. Cadangan: ambil angka terbesar yang berformat uang (ada titik/koma ribuan)
     if (found.isEmpty) {
+      final money = RegExp(r'\d{1,3}([.,]\d{3})+');
       for (final line in lines) {
-        found.addAll(_amountsIn(line.text));
+        for (final m in money.allMatches(line.text)) {
+          found.addAll(_amountsIn(m.group(0)!));
+        }
       }
     }
+    
     if (found.isEmpty) return null;
     found.sort();
     return found.last;

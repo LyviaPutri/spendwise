@@ -52,17 +52,21 @@ class _ExpenseDetailScreenState extends State<ExpenseDetailScreen> {
     );
   }
 
-  // INPUT/EVENT: dipanggil saat tombol "Lampirkan Struk" ditekan
-  Future<void> _attachReceipt() async {
-    // Sisa kuota = batas - yang sudah terlampir
+  // Sisa kuota = batas - yang sudah terlampir. Kalau penuh, tampilkan pesan.
+  int _remainingQuota() {
     final int remaining = _maxReceipts - _receipts.length;
-
-    // VALIDASI 1: kuota sudah penuh
     if (remaining <= 0) {
       _showMessage('Maksimal $_maxReceipts lampiran per transaksi',
           isError: true);
-      return;
     }
+    return remaining;
+  }
+
+  // EVENT: tombol "Lampirkan Struk" (ambil dari galeri)
+  Future<void> _attachFromGallery() async {
+    // VALIDASI 1: kuota sudah penuh
+    final int remaining = _remainingQuota();
+    if (remaining <= 0) return;
 
     // Pilih beberapa foto sekaligus, maksimal sebanyak sisa kuota
     // (limit minimal 2 di image_picker, jadi sisa 1 pakai pickImage)
@@ -75,6 +79,28 @@ class _ExpenseDetailScreenState extends State<ExpenseDetailScreen> {
     }
     if (!mounted) return;
 
+    await _processPicked(picked, remaining);
+  }
+
+  // EVENT: tombol "Ambil Foto" (buka kamera, satu foto per jepretan)
+  Future<void> _attachFromCamera() async {
+    // VALIDASI 1: kuota sudah penuh
+    final int remaining = _remainingQuota();
+    if (remaining <= 0) return;
+
+    // maxWidth + imageQuality: kecilkan foto kamera supaya tidak lewat 5 MB
+    final photo = await _picker.pickImage(
+      source: ImageSource.camera,
+      maxWidth: 1600,
+      imageQuality: 85,
+    );
+    if (!mounted) return;
+
+    await _processPicked(photo == null ? [] : [photo], remaining);
+  }
+
+  // Alur bersama (galeri dan kamera): validasi -> Review Screen -> simpan
+  Future<void> _processPicked(List<XFile> picked, int remaining) async {
     // VALIDASI 2: user batal memilih foto
     if (picked.isEmpty) {
       _showMessage('Tidak ada foto dipilih');
@@ -212,11 +238,25 @@ class _ExpenseDetailScreenState extends State<ExpenseDetailScreen> {
           ),
           const SizedBox(height: 16),
 
-          // TOMBOL LAMPIRKAN
-          ElevatedButton.icon(
-            onPressed: _attachReceipt,
-            icon: const Icon(Icons.attach_file),
-            label: const Text('Lampirkan Struk'),
+          // TOMBOL LAMPIRKAN (galeri) + AMBIL FOTO (kamera)
+          Row(
+            children: [
+              Expanded(
+                child: ElevatedButton.icon(
+                  onPressed: _attachFromGallery,
+                  icon: const Icon(Icons.attach_file),
+                  label: const Text('Lampirkan Struk'),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: ElevatedButton.icon(
+                  onPressed: _attachFromCamera,
+                  icon: const Icon(Icons.camera_alt),
+                  label: const Text('Ambil Foto'),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 16),
 

@@ -1,11 +1,13 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 
-// LAYAR TIRUAN (alat tes) untuk AddExpenseScreen milik Febiola.
-// Nama parameternya sama dengan kontrak di Guide, jadi nanti tinggal diganti.
+// LAYAR TIRUAN (alat tes). Nama parameternya sama dengan AddExpenseScreen Febi.
 class DummyAddExpenseScreen extends StatefulWidget {
   final double? initialAmount;
   final String? initialMerchant;
+  final int? initialCategoryId;
+  final String? initialPaymentMethod;
+  final DateTime? initialDate;
   final String? receiptImagePath;
   final String initialSource;
 
@@ -13,6 +15,9 @@ class DummyAddExpenseScreen extends StatefulWidget {
     super.key,
     this.initialAmount,
     this.initialMerchant,
+    this.initialCategoryId,
+    this.initialPaymentMethod,
+    this.initialDate,
     this.receiptImagePath,
     this.initialSource = 'manual',
   });
@@ -22,20 +27,31 @@ class DummyAddExpenseScreen extends StatefulWidget {
 }
 
 class _DummyAddExpenseScreenState extends State<DummyAddExpenseScreen> {
+  static const Map<int, String> _categories = {
+    1: 'Makanan',
+    2: 'Transport',
+    3: 'Belanja',
+    4: 'Hiburan',
+    5: 'Lainnya',
+  };
+
   late final TextEditingController _amountController;
   late final TextEditingController _merchantController;
+  late int _categoryId;
+  late String _payment;
+  late DateTime _date;
 
   @override
   void initState() {
     super.initState();
-    // AUTO-FILL: nilai awal dari hasil scan, tapi tetap bisa diedit pengguna
+    // AUTO-FILL dari hasil scan, semuanya tetap bisa diedit
     _amountController = TextEditingController(
-      text: widget.initialAmount == null
-          ? ''
-          : widget.initialAmount!.toStringAsFixed(0),
-    );
+        text: widget.initialAmount?.toStringAsFixed(0) ?? '');
     _merchantController =
         TextEditingController(text: widget.initialMerchant ?? '');
+    _categoryId = widget.initialCategoryId ?? 5;
+    _payment = widget.initialPaymentMethod ?? 'Tunai';
+    _date = widget.initialDate ?? DateTime.now();
   }
 
   @override
@@ -45,12 +61,22 @@ class _DummyAddExpenseScreenState extends State<DummyAddExpenseScreen> {
     super.dispose();
   }
 
+  Future<void> _pickDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _date,
+      firstDate: DateTime(2020),
+      lastDate: DateTime.now(),
+    );
+    if (picked != null && mounted) setState(() => _date = picked);
+  }
+
   void _save() {
-    // Tiruan: belum menyimpan ke database. Cuma menandai "sudah disimpan".
+    // Tiruan: belum menyimpan ke database
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('(Tiruan) Tersimpan: ${_merchantController.text}, '
-            'Rp${_amountController.text}, sumber: ${widget.initialSource}'),
+        content: Text('(Tiruan) Rp${_amountController.text}, '
+            '${_categories[_categoryId]}, $_payment'),
       ),
     );
     Navigator.pop(context, true);
@@ -64,35 +90,45 @@ class _DummyAddExpenseScreenState extends State<DummyAddExpenseScreen> {
         padding: const EdgeInsets.all(16),
         children: [
           if (widget.receiptImagePath != null) ...[
-            const Text('Mengisi data berdasarkan struk kamera',
-                style: TextStyle(color: Colors.grey)),
-            const SizedBox(height: 8),
-            Center(
-              child: Image.file(
-                File(widget.receiptImagePath!),
-                height: 160,
-                fit: BoxFit.contain,
-              ),
-            ),
+            Image.file(File(widget.receiptImagePath!), height: 160),
             const SizedBox(height: 16),
           ],
           TextField(
             controller: _amountController,
             keyboardType: TextInputType.number,
-            decoration: const InputDecoration(
-              labelText: 'Nominal (Rp)',
-              border: OutlineInputBorder(),
-            ),
+            decoration: const InputDecoration(labelText: 'Nominal (Rp)'),
           ),
-          const SizedBox(height: 12),
           TextField(
             controller: _merchantController,
-            decoration: const InputDecoration(
-              labelText: 'Merchant / Catatan',
-              border: OutlineInputBorder(),
-            ),
+            decoration: const InputDecoration(labelText: 'Keterangan'),
           ),
-          const SizedBox(height: 16),
+          DropdownButtonFormField<int>(
+            initialValue: _categoryId,
+            decoration: const InputDecoration(labelText: 'Kategori'),
+            items: _categories.entries
+                .map((e) =>
+                    DropdownMenuItem(value: e.key, child: Text(e.value)))
+                .toList(),
+            onChanged: (v) => setState(() => _categoryId = v!),
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            children: ['Tunai', 'Non-Tunai']
+                .map((m) => ChoiceChip(
+                      label: Text(m),
+                      selected: _payment == m,
+                      onSelected: (_) => setState(() => _payment = m),
+                    ))
+                .toList(),
+          ),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Tanggal'),
+            subtitle: Text('${_date.day}/${_date.month}/${_date.year}'),
+            trailing: const Icon(Icons.calendar_today),
+            onTap: _pickDate,
+          ),
           ElevatedButton(onPressed: _save, child: const Text('Simpan')),
         ],
       ),
