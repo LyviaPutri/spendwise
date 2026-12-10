@@ -2,9 +2,9 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import '../dummy_add_expense_screen.dart';
-import '../services/ocr_service.dart';
-import '../services/receipt_file_service.dart';
-import '../services/receipt_guesser.dart';
+import '../../../data/services/ocr_service.dart';
+import '../../../data/services/receipt_file_service.dart';
+import '../../../data/services/receipt_guesser.dart';
 
 class ReceiptScanScreen extends StatefulWidget {
   const ReceiptScanScreen({super.key});

@@ -7,8 +7,8 @@ import 'receipt_review_screen.dart';
 import 'receipt_gallery_screen.dart';
 import 'receipt_edit_screen.dart';
 import '../../../core/database/database_helper.dart';
-import '../services/receipt_file_service.dart';
-import '../services/receipt_validator.dart';
+import '../../../data/services/receipt_file_service.dart';
+import '../../../data/services/receipt_validator.dart';
 
 class ExpenseDetailScreen extends StatefulWidget {
   final Expense expense; // DATA MASUK: transaksi yang dilihat

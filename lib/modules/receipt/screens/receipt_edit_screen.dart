@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../../core/database/database_helper.dart';
 import '../../../models/receipt_model.dart';
-import '../services/receipt_file_service.dart';
-import '../services/receipt_validator.dart';
+import '../../../data/services/receipt_file_service.dart';
+import '../../../data/services/receipt_validator.dart';
 
 class ReceiptEditScreen extends StatefulWidget {
   final Receipt receipt; // DATA MASUK: struk yang mau diedit
