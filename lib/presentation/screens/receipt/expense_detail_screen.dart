@@ -1,12 +1,12 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
-import '../dummy_expense.dart';
+import '../../../modules/receipt/dummy_expense.dart';
 import '../../../models/receipt_model.dart';
 import 'receipt_review_screen.dart';
 import 'receipt_gallery_screen.dart';
 import 'receipt_edit_screen.dart';
-import '../../../core/database/database_helper.dart';
+import '../../../data/repositories/receipt_repository.dart';
 import '../../../data/services/receipt_file_service.dart';
 import '../../../data/services/receipt_validator.dart';
 
@@ -24,6 +24,7 @@ class _ExpenseDetailScreenState extends State<ExpenseDetailScreen> {
   // STATE: daftar lampiran struk milik transaksi ini
   final List<Receipt> _receipts = [];
   final ImagePicker _picker = ImagePicker();
+  final ReceiptRepository _repo = ReceiptRepository();
 
   @override
   void initState() {
@@ -33,8 +34,7 @@ class _ExpenseDetailScreenState extends State<ExpenseDetailScreen> {
 
   // Baca semua struk milik transaksi ini dari database
   Future<void> _loadReceipts() async {
-    final data =
-        await DatabaseHelper.instance.getReceiptsByExpense(widget.expense.id);
+    final data = await _repo.getByExpense(widget.expense.id);
     if (!mounted) return;
     setState(() {
       _receipts
@@ -150,7 +150,7 @@ class _ExpenseDetailScreenState extends State<ExpenseDetailScreen> {
           createdAt: r.createdAt,
           extractedAmount: r.extractedAmount,
         );
-        await DatabaseHelper.instance.insertReceipt(receiptToSave);
+                await _repo.addReceipt(receiptToSave);
       }
       await _loadReceipts(); // baca ulang dari database
       if (!mounted) return;

@@ -1,6 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
-import '../../../core/database/database_helper.dart';
+import '../../../data/repositories/receipt_repository.dart';
 import '../../../models/receipt_model.dart';
 import 'receipt_edit_screen.dart';
 
@@ -12,6 +12,7 @@ class ReceiptGalleryScreen extends StatefulWidget {
 }
 
 class _ReceiptGalleryScreenState extends State<ReceiptGalleryScreen> {
+    final ReceiptRepository _repo = ReceiptRepository();
   List<Receipt> _receipts = []; // STATE: semua struk dari database
   bool _isLoading = true;       // STATE: true saat data sedang dibaca
 
@@ -22,7 +23,7 @@ class _ReceiptGalleryScreenState extends State<ReceiptGalleryScreen> {
   }
 
   Future<void> _loadReceipts() async {
-    final data = await DatabaseHelper.instance.getAllReceipts();
+    final data = await _repo.getAll();
     if (!mounted) return;
     setState(() {
       _receipts = data;
@@ -91,7 +92,7 @@ class _ReceiptGalleryScreenState extends State<ReceiptGalleryScreen> {
     } catch (_) {}
 
     // 2. hapus baris di database
-    await DatabaseHelper.instance.deleteReceipt(r.id!);
+    await _repo.deleteReceipt(r.id!);
 
     if (!mounted) return;
     await _loadReceipts();

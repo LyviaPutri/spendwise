@@ -1,6 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
-import '../dummy_expense.dart';
+import '../../../modules/receipt/dummy_expense.dart';
 import '../../../models/receipt_model.dart';
 
 class ReceiptReviewScreen extends StatefulWidget {

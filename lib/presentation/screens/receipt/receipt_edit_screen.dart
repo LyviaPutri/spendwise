@@ -1,7 +1,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
-import '../../../core/database/database_helper.dart';
+import '../../../data/repositories/receipt_repository.dart';
 import '../../../models/receipt_model.dart';
 import '../../../data/services/receipt_file_service.dart';
 import '../../../data/services/receipt_validator.dart';
@@ -20,6 +20,7 @@ class _ReceiptEditScreenState extends State<ReceiptEditScreen> {
   String? _newPhotoPath; // STATE: foto baru yang dipilih (null = belum ganti)
   bool _isSaving = false; // STATE: true saat proses simpan berjalan
   final ImagePicker _picker = ImagePicker();
+  final ReceiptRepository _repo = ReceiptRepository();
 
   @override
   void initState() {
@@ -71,7 +72,7 @@ class _ReceiptEditScreenState extends State<ReceiptEditScreen> {
     }
 
     // 2. Update database (path + catatan)
-    await DatabaseHelper.instance.updateReceipt(
+    await _repo.updateReceipt(
       widget.receipt.id!,
       finalPath,
       _noteController.text.trim(),
