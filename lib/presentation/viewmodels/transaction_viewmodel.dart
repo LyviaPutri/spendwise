@@ -113,6 +113,43 @@ class TransactionViewModel extends ChangeNotifier {
     }
   }
 
+  Future<bool> updateExpense(ExpenseModel expense) async {
+    _isSubmitting = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      final updated = await _repository.updateExpense(expense);
+      if (!updated) {
+        _errorMessage = 'Pengeluaran gagal diperbarui di database lokal.';
+        _isSubmitting = false;
+        notifyListeners();
+        return false;
+      }
+
+      _expenses = await _repository.getExpenses();
+      _state = _expenses.isEmpty
+          ? TransactionUiState.empty
+          : TransactionUiState.data;
+      _isSubmitting = false;
+      notifyListeners();
+      return true;
+    } catch (e, stackTrace) {
+      if (kDebugMode) {
+        developer.log(
+          'Gagal memperbarui pengeluaran: $e',
+          name: 'TransactionViewModel',
+          error: e,
+          stackTrace: stackTrace,
+        );
+      }
+      _errorMessage = 'Terjadi kesalahan saat memperbarui pengeluaran.';
+      _isSubmitting = false;
+      notifyListeners();
+      return false;
+    }
+  }
+
   Future<void> removeExpense(int id) async {
     try {
       await _repository.deleteExpense(id);

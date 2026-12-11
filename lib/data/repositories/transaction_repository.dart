@@ -47,6 +47,45 @@ class TransactionRepository {
     return localId > 0;
   }
 
+  /// Memperbarui pengeluaran di SQLite lokal dulu (Offline-First),
+  /// lalu mencoba menyinkronkannya ke server XAMPP/MySQL.
+  Future<bool> updateExpense(ExpenseModel expense) async {
+    final id = expense.id;
+    if (id == null || id <= 0) {
+      if (kDebugMode) {
+        developer.log(
+          'Gagal memperbarui pengeluaran: id tidak valid ($id).',
+          name: 'TransactionRepository',
+        );
+      }
+      return false;
+    }
+
+    final nowIso = DateTime.now().toIso8601String();
+    final payload = <String, dynamic>{
+      ...expense.toJson(),
+      'is_synced': 0,
+      'updated_at': nowIso,
+    }..remove('id');
+
+    final updatedRows = await _dbHelper.updateExpenseRaw(id, payload);
+    if (updatedRows <= 0) {
+      return false;
+    }
+
+    final synced = await _apiClient.syncExpenseToServer(expense);
+    if (synced) {
+      await _dbHelper.markExpenseSynced(id, updatedAt: nowIso);
+    } else if (kDebugMode) {
+      developer.log(
+        'Pengeluaran id=$id terupdate lokal, menunggu sinkronisasi server.',
+        name: 'TransactionRepository',
+      );
+    }
+
+    return true;
+  }
+
   /// Mencoba menyinkronkan ulang seluruh pengeluaran lokal yang masih `is_synced = 0`.
   /// Mengembalikan jumlah baris yang berhasil tersinkronkan.
   Future<int> syncPendingExpenses() async {
