@@ -1,5 +1,5 @@
-import '../../core/database/database_helper.dart';
-import '../../models/receipt_model.dart';
+import 'package:spendwise/data/services/database_helper.dart';
+import 'package:spendwise/domain/models/receipt_model.dart';
 
 /// Pintu tunggal untuk data struk (tabel receipt_images).
 /// Layar memanggil class ini, bukan DatabaseHelper langsung.

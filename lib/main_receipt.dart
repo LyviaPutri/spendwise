@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'modules/receipt/dummy_expense.dart';
-import 'presentation/screens/receipt/expense_detail_screen.dart';
+import 'package:spendwise/ui/receipts/widgets/dummy_expense.dart';
+import 'package:spendwise/ui/receipts/widgets/expense_detail_screen.dart';
 
 void main() {
   runApp(const MaterialApp(

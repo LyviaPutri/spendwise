@@ -1,7 +1,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
-import '../../../modules/receipt/dummy_add_expense_screen.dart';
+import 'package:spendwise/ui/receipts/widgets/dummy_add_expense_screen.dart';
 import '../../../data/services/ocr_service.dart';
 import '../../../data/services/receipt_file_service.dart';
 import '../../../data/services/receipt_guesser.dart';

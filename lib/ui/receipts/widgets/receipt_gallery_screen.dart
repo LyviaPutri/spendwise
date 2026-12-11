@@ -1,7 +1,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import '../../../data/repositories/receipt_repository.dart';
-import '../../../models/receipt_model.dart';
+import 'package:spendwise/domain/models/receipt_model.dart';
 import 'receipt_edit_screen.dart';
 
 class ReceiptGalleryScreen extends StatefulWidget {

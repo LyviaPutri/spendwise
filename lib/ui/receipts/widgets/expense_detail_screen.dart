@@ -1,8 +1,8 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
-import '../../../modules/receipt/dummy_expense.dart';
-import '../../../models/receipt_model.dart';
+import 'package:spendwise/ui/receipts/widgets/dummy_expense.dart';
+import 'package:spendwise/domain/models/receipt_model.dart';
 import 'receipt_review_screen.dart';
 import 'receipt_gallery_screen.dart';
 import 'receipt_edit_screen.dart';

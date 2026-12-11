@@ -1,8 +1,8 @@
 import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart';
-import '../../models/category_model.dart';
-import '../../models/expense_model.dart';
-import '../../models/receipt_model.dart';
+import 'package:spendwise/domain/models/category_model.dart';
+import 'package:spendwise/domain/models/expense_model.dart';
+import 'package:spendwise/domain/models/receipt_model.dart';
 
 class DatabaseHelper {
   static final DatabaseHelper instance = DatabaseHelper._init();

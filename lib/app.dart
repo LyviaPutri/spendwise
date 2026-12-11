@@ -2,7 +2,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'data/services/fcm_service.dart';
-import 'presentation/screens/receipt/receipt_gallery_screen.dart';
+import 'package:spendwise/ui/receipts/widgets/receipt_gallery_screen.dart';
 
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 final FcmService fcmService = FcmService(navigatorKey);
