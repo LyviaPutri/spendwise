@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
-import '../../../models/category_model.dart';
-import '../../../models/expense_model.dart';
+import 'package:spendwise/domain/models/category_model.dart';
+import 'package:spendwise/domain/models/expense_model.dart';
 import '../../../presentation/viewmodels/transaction_viewmodel.dart';
 
 class AddExpenseScreen extends StatefulWidget {
@@ -137,9 +137,6 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
       if (!mounted) return;
 
       if (success) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Yeay! Perubahan berhasil disimpan 🎉')),
-        );
         Navigator.pop(context, true);
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -165,9 +162,6 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
       if (!mounted) return;
 
       if (success) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Yeay! Pengeluaran berhasil dicatat 🎉')),
-        );
         Navigator.pop(context, true);
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -238,9 +232,17 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
         );
       },
     );
-    if (picked != null && picked != _selectedDate) {
+    if (picked != null) {
+      final now = DateTime.now();
       setState(() {
-        _selectedDate = picked;
+        _selectedDate = DateTime(
+          picked.year,
+          picked.month,
+          picked.day,
+          now.hour,
+          now.minute,
+          now.second,
+        );
       });
     }
   }

@@ -2,7 +2,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../../data/repositories/receipt_repository.dart';
-import '../../../models/receipt_model.dart';
+import 'package:spendwise/domain/models/receipt_model.dart';
 import '../../../data/services/receipt_file_service.dart';
 import '../../../data/services/receipt_validator.dart';
 

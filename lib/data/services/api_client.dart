@@ -3,7 +3,7 @@ import 'dart:developer' as developer;
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import '../../config/app_config.dart';
-import '../../models/expense_model.dart';
+import 'package:spendwise/domain/models/expense_model.dart';
 
 class ApiClient {
   final String baseUrl;
@@ -18,16 +18,22 @@ class ApiClient {
   Future<bool> syncExpenseToServer(ExpenseModel expense) async {
     final client = http.Client();
     try {
+      final int safeCategoryId = expense.categoryId > 0 ? expense.categoryId : 1;
+      final String safePaymentMethod =
+          (expense.paymentMethod != null && expense.paymentMethod!.trim().isNotEmpty)
+              ? expense.paymentMethod!.trim()
+              : 'Tunai';
+
       final response = await client
           .post(
             Uri.parse('$baseUrl/save_expense.php'),
             headers: {'Content-Type': 'application/json'},
             body: jsonEncode({
-              'category_id': expense.categoryId,
+              'category_id': safeCategoryId,
               'amount': expense.amount,
               'expense_date': expense.expenseDate,
               'merchant_name': expense.merchantName,
-              'payment_method': expense.paymentMethod ?? '-',
+              'payment_method': safePaymentMethod,
               'notes': expense.notes ?? '',
               'source': expense.source,
             }),

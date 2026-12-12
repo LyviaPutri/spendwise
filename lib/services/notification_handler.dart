@@ -2,7 +2,7 @@ import 'dart:developer' as developer;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import '../data/repositories/transaction_repository.dart';
-import '../models/expense_model.dart';
+import 'package:spendwise/domain/models/expense_model.dart';
 
 class NotificationHandler {
   static const MethodChannel _channel = MethodChannel('spendwise/notifikasi');

@@ -1,8 +1,8 @@
 import 'dart:async';
 import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
-import '../../models/category_model.dart';
-import '../../models/expense_model.dart';
+import 'package:spendwise/domain/models/category_model.dart';
+import 'package:spendwise/domain/models/expense_model.dart';
 
 class DbHelper {
   static final DbHelper instance = DbHelper._init();

@@ -1,8 +1,8 @@
 import 'dart:developer' as developer;
 import 'package:flutter/foundation.dart';
 import '../../data/repositories/transaction_repository.dart';
-import '../../models/category_model.dart';
-import '../../models/expense_model.dart';
+import 'package:spendwise/domain/models/category_model.dart';
+import 'package:spendwise/domain/models/expense_model.dart';
 
 enum TransactionUiState {
   loading,

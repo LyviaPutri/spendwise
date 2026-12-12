@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import '../../../models/category_model.dart';
-import '../../../models/expense_model.dart';
+import 'package:spendwise/domain/models/category_model.dart';
+import 'package:spendwise/domain/models/expense_model.dart';
 import '../../../presentation/viewmodels/transaction_viewmodel.dart';
 import 'add_expense_screen.dart';
 
@@ -63,15 +63,54 @@ class _ExpenseListScreenState extends State<ExpenseListScreen> {
     super.dispose();
   }
 
+  void _showCenterDeleteOverlay(BuildContext context, String message) {
+    final overlay = Overlay.of(context, rootOverlay: true);
+
+    final entry = OverlayEntry(
+      builder: (overlayContext) => Positioned.fill(
+        child: IgnorePointer(
+          child: Center(
+            child: Material(
+              color: Colors.transparent,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                decoration: BoxDecoration(
+                  color: const Color(0xE60F172A),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  message,
+                  maxLines: 1,
+                  softWrap: false,
+                  style: const TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    overlay.insert(entry);
+    Future.delayed(const Duration(seconds: 2), () {
+      if (entry.mounted) {
+        entry.remove();
+      }
+    });
+  }
+
   Future<void> _deleteExpense(int? id) async {
     if (id == null) return;
     await _viewModel.removeExpense(id);
 
     if (mounted) {
       final msg = _viewModel.errorMessage ?? 'Transaksi berhasil dihapus';
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(msg)),
-      );
+      _showCenterDeleteOverlay(context, msg);
     }
   }
 

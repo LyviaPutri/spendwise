@@ -1,15 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import '../../../models/category_model.dart';
-import '../../../models/expense_model.dart';
+import 'package:spendwise/domain/models/category_model.dart';
+import 'package:spendwise/domain/models/expense_model.dart';
+import 'package:spendwise/modules/expense/screens/expense_list_screen.dart';
 import '../../../presentation/viewmodels/transaction_viewmodel.dart';
 
 class BerandaScreen extends StatefulWidget {
   final TransactionViewModel? viewModel;
+  final VoidCallback? onLihatSemuaRiwayat;
 
   const BerandaScreen({
     super.key,
     this.viewModel,
+    this.onLihatSemuaRiwayat,
   });
 
   @override
@@ -34,6 +37,22 @@ class _BerandaScreenState extends State<BerandaScreen> {
       _viewModel.dispose();
     }
     super.dispose();
+  }
+
+  Future<void> _openExpenseList() async {
+    if (widget.onLihatSemuaRiwayat != null) {
+      widget.onLihatSemuaRiwayat!();
+      return;
+    }
+
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => const ExpenseListScreen(),
+      ),
+    );
+    if (!mounted) return;
+    await _viewModel.loadInitialData();
   }
 
   String _formatRupiah(double amount, {String symbol = 'Rp'}) {
@@ -184,7 +203,7 @@ class _BerandaScreenState extends State<BerandaScreen> {
                             style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                           ),
                           TextButton(
-                            onPressed: () {},
+                            onPressed: _openExpenseList,
                             child: const Text(
                               'Lihat semua >',
                               style: TextStyle(color: Color(0xFF2563EB)),
@@ -377,8 +396,8 @@ class _BerandaScreenState extends State<BerandaScreen> {
         final notesText = expense.notes?.trim() ?? '';
         final merchantText = expense.merchantName.trim();
         final titleText = notesText.isEmpty
-    ? (merchantText.isNotEmpty ? merchantText : 'Pengeluaran')
-    : notesText;
+            ? (merchantText.isNotEmpty ? merchantText : 'Pengeluaran')
+            : notesText;
         final categoryLabel = category?.name ?? 'Lainnya';
 
         return Card(
