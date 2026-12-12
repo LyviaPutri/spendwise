@@ -55,15 +55,15 @@ class DbHelper {
       )
     ''');
 
-        await db.execute('''
-        CREATE TABLE receipt_images (
-          id INTEGER PRIMARY KEY AUTOINCREMENT,
-          expense_id INTEGER,
-          file_path TEXT NOT NULL,
-          note TEXT,
-          captured_at TEXT NOT NULL,
-          extracted_amount REAL,
-          FOREIGN KEY (expense_id) REFERENCES expenses (id) ON DELETE SET NULL
+    await db.execute('''
+      CREATE TABLE receipt_images (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        expense_id INTEGER,
+        file_path TEXT NOT NULL,
+        note TEXT,
+        captured_at TEXT NOT NULL,
+        extracted_amount REAL,
+        FOREIGN KEY (expense_id) REFERENCES expenses (id) ON DELETE SET NULL
       )
     ''');
 
@@ -94,17 +94,40 @@ class DbHelper {
     });
   }
 
+  Future<bool> _hasColumn(
+    Database db,
+    String tableName,
+    String columnName,
+  ) async {
+    final result = await db.rawQuery('PRAGMA table_info($tableName)');
+    for (final row in result) {
+      if (row['name'] == columnName) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
     if (oldVersion < 2) {
-      await db.execute(
-        'ALTER TABLE expenses ADD COLUMN is_synced INTEGER NOT NULL DEFAULT 0',
-      );
-      await db.execute(
-        'ALTER TABLE expenses ADD COLUMN updated_at TEXT',
-      );
+      if (!await _hasColumn(db, 'expenses', 'is_synced')) {
+        await db.execute(
+          'ALTER TABLE expenses ADD COLUMN is_synced INTEGER NOT NULL DEFAULT 0',
+        );
+      }
+      if (!await _hasColumn(db, 'expenses', 'updated_at')) {
+        await db.execute(
+          'ALTER TABLE expenses ADD COLUMN updated_at TEXT',
+        );
+      }
     }
 
-        if (oldVersion < 3) {
+    if (oldVersion < 3) {
+      if (!await _hasColumn(db, 'expenses', 'payment_method')) {
+        await db.execute(
+          'ALTER TABLE expenses ADD COLUMN payment_method TEXT',
+        );
+      }
       await db.execute('''
         CREATE TABLE IF NOT EXISTS receipt_images (
           id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -153,7 +176,7 @@ class DbHelper {
     );
   }
 
-  Future<List<Map<String, dynamic>>> getUnsyncedExpenses() async {
+  Future<List> getUnsyncedExpenses() async {
     final db = await database;
     return db.rawQuery('''
       SELECT expenses.*, categories.name AS category_name, categories.icon_name, categories.color_hex
@@ -184,7 +207,7 @@ class DbHelper {
     return db.update('expenses', data, where: 'id = ?', whereArgs: [id]);
   }
 
-    Future<int> insertReceipt(Receipt receipt) async {
+  Future<int> insertReceipt(Receipt receipt) async {
     final db = await database;
     final data = receipt.toJson()..remove('id');
     return db.insert('receipt_images', data);

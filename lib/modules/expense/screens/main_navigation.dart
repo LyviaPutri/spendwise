@@ -101,10 +101,10 @@ class _MainNavigationState extends State<MainNavigation> {
                 final result = await Navigator.push<bool>(
                   context,
                   MaterialPageRoute<bool>(
-                    builder: (context) => const AddExpenseScreen(),
+                    builder: (routeContext) => const AddExpenseScreen(),
                   ),
                 );
-                if (!mounted) return;
+                if (!context.mounted) return;
 
                 setState(() {
                   _screens = _buildScreens(
