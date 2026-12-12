@@ -3,6 +3,7 @@ import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:spendwise/domain/models/category_model.dart';
 import 'package:spendwise/domain/models/expense_model.dart';
+import 'package:spendwise/domain/models/receipt_model.dart';
 
 class DbHelper {
   static final DbHelper instance = DbHelper._init();
@@ -22,7 +23,7 @@ class DbHelper {
 
     return openDatabase(
       path,
-      version: 2,
+      version: 3,
       onCreate: _createDB,
       onUpgrade: _onUpgrade,
     );
@@ -51,6 +52,18 @@ class DbHelper {
         is_synced INTEGER NOT NULL DEFAULT 0,
         updated_at TEXT,
         FOREIGN KEY (category_id) REFERENCES categories (id) ON DELETE RESTRICT
+      )
+    ''');
+
+        await db.execute('''
+        CREATE TABLE receipt_images (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          expense_id INTEGER,
+          file_path TEXT NOT NULL,
+          note TEXT,
+          captured_at TEXT NOT NULL,
+          extracted_amount REAL,
+          FOREIGN KEY (expense_id) REFERENCES expenses (id) ON DELETE SET NULL
       )
     ''');
 
@@ -89,6 +102,20 @@ class DbHelper {
       await db.execute(
         'ALTER TABLE expenses ADD COLUMN updated_at TEXT',
       );
+    }
+
+        if (oldVersion < 3) {
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS receipt_images (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          expense_id INTEGER,
+          file_path TEXT NOT NULL,
+          note TEXT,
+          captured_at TEXT NOT NULL,
+          extracted_amount REAL,
+          FOREIGN KEY (expense_id) REFERENCES expenses (id) ON DELETE SET NULL
+        )
+      ''');
     }
   }
 
@@ -155,5 +182,53 @@ class DbHelper {
   Future<int> updateExpenseRaw(int id, Map<String, dynamic> data) async {
     final db = await database;
     return db.update('expenses', data, where: 'id = ?', whereArgs: [id]);
+  }
+
+    Future<int> insertReceipt(Receipt receipt) async {
+    final db = await database;
+    final data = receipt.toJson()..remove('id');
+    return db.insert('receipt_images', data);
+  }
+
+  Future<List<Receipt>> getReceiptsByExpense(int expenseId) async {
+    final db = await database;
+    final rows = await db.query(
+      'receipt_images',
+      where: 'expense_id = ?',
+      whereArgs: [expenseId],
+      orderBy: 'captured_at DESC',
+    );
+    return rows.map((row) => Receipt.fromJson(row)).toList();
+  }
+
+  Future<List<Receipt>> getAllReceipts() async {
+    final db = await database;
+    final rows = await db.query('receipt_images', orderBy: 'captured_at DESC');
+    return rows.map((row) => Receipt.fromJson(row)).toList();
+  }
+
+  Future<int> updateReceipt(int id, String filePath, String note) async {
+    final db = await database;
+    return db.update(
+      'receipt_images',
+      {'file_path': filePath, 'note': note},
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
+  Future<int> updateReceiptPath(int id, String newPath) async {
+    final db = await database;
+    return db.update(
+      'receipt_images',
+      {'file_path': newPath},
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
+  Future<int> deleteReceipt(int id) async {
+    final db = await database;
+    return db.delete('receipt_images', where: 'id = ?', whereArgs: [id]);
   }
 }
