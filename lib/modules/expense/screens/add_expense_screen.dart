@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:spendwise/domain/models/category_model.dart';
 import 'package:spendwise/domain/models/expense_model.dart';
 import '../../../presentation/viewmodels/transaction_viewmodel.dart';
+import 'package:spendwise/ui/receipts/widgets/receipt_scan_screen.dart';
 
 class AddExpenseScreen extends StatefulWidget {
   final int? expenseId; // Kunci penanda Mode Edit
@@ -638,7 +639,13 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
                     width: double.infinity,
                     height: 48,
                     child: OutlinedButton.icon(
-                      onPressed: () {},
+                      onPressed: () async {
+                        final saved = await Navigator.push<bool>(
+                          context,
+                          MaterialPageRoute(builder: (_) => const ReceiptScanScreen()),
+                        );
+                        if (saved == true && mounted) Navigator.pop(context, true);
+                      },
                       icon: const Icon(
                         Icons.camera_alt_outlined,
                         color: Color(0xFF2563EB),
