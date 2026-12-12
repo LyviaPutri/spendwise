@@ -6,6 +6,7 @@ import 'package:spendwise/ui/budgets/view_models/budget_viewmodel.dart';
 import 'package:spendwise/ui/budgets/widgets/budget_formatters.dart';
 import 'package:spendwise/ui/budgets/widgets/budget_form_sheet.dart';
 import 'package:spendwise/ui/budgets/widgets/budget_warning_modal.dart';
+import 'package:spendwise/ui/budgets/widgets/budget_analytics_screen.dart';
 
 /// Layar A-03: Kelola Batas Anggaran Bulanan (FR-15, FR-16, FR-17, FR-18, FR-21).
 class BudgetScreen extends StatefulWidget {
@@ -178,8 +179,17 @@ class _BudgetScreenState extends State<BudgetScreen> {
                     Icons.pie_chart_outline_rounded,
                     color: Color(0xFF0F172A),
                   ),
-                  onPressed: widget.onOpenAnalytics,
-                ),
+                  onPressed: widget.onOpenAnalytics ??
+                      () {
+                        Navigator.of(context).push<void>(
+                          MaterialPageRoute<void>(
+                            builder: (_) => BudgetAnalyticsScreen(
+                              onLihatPengeluaran: widget.onLihatPengeluaran,
+                            ),
+                          ),
+                        );
+                      },
+                  ),
               _NotificationBellButton(
                 alertCount: viewModel.activeAlerts.length,
                 onPressed: () {

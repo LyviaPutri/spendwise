@@ -12,6 +12,7 @@ class BudgetDesignTokens {
   static const Color dangerRedSoft = Color(0xFFFEE2E2);
   static const Color successGreen = Color(0xFF22C55E);
   static const Color successGreenSoft = Color(0xFFDCFCE7);
+  static const Color accentPurple = Color(0xFF8B5CF6);
   static const Color heatmapGrey = Color(0xFFF1F5F9);
   static const Color borderGrey = Color(0xFFE2E8F0);
   static const Color mutedLight = Color(0xFF94A3B8);
@@ -21,6 +22,16 @@ class BudgetDesignTokens {
 
   static const double modalRadius = 16.0; // rounded-2xl
   static const double cardRadius = 12.0; // rounded-xl
+
+  /// Palet warna Doughnut Chart Top Spending (Green, Orange, Blue, Purple, dll.).
+  static const List<Color> chartPalette = <Color>[
+    successGreen,
+    warningOrange,
+    brandBlue,
+    accentPurple,
+    Color(0xFFEC4899),
+    Color(0xFF14B8A6),
+  ];
 }
 
 /// Helper pemformatan mata uang, periode bulan, ikon, dan warna kategori.
@@ -42,6 +53,21 @@ class BudgetFormatters {
     'Desember',
   ];
 
+  static const List<String> _shortIndonesianMonths = <String>[
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'Mei',
+    'Jun',
+    'Jul',
+    'Agu',
+    'Sep',
+    'Okt',
+    'Nov',
+    'Des',
+  ];
+
   /// Memformat nominal angka menjadi Rupiah tanpa desimal (contoh: `Rp1.420.000`).
   static String formatRupiah(double amount) {
     return NumberFormat.currency(
@@ -61,6 +87,18 @@ class BudgetFormatters {
       return periodMonthYear;
     }
     return '${_indonesianMonths[month - 1]} $year';
+  }
+
+  /// Mengubah string periode `'2026-09'` menjadi `'Sep 2026'`.
+  static String formatShortPeriodLabel(String periodMonthYear) {
+    final List<String> parts = periodMonthYear.trim().split('-');
+    if (parts.length != 2) return periodMonthYear;
+    final int? year = int.tryParse(parts[0]);
+    final int? month = int.tryParse(parts[1]);
+    if (year == null || month == null || month < 1 || month > 12) {
+      return periodMonthYear;
+    }
+    return '${_shortIndonesianMonths[month - 1]} $year';
   }
 
   /// Mengambil nama bulan saja dari `'2026-09'` (contoh: `'September'`).

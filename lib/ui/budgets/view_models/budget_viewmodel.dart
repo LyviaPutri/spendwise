@@ -7,6 +7,7 @@ import 'package:spendwise/data/services/db_helper.dart';
 import 'package:spendwise/domain/models/budget_limit_model.dart';
 import 'package:spendwise/domain/models/budget_summary_model.dart';
 import 'package:spendwise/domain/models/category_model.dart';
+import 'package:spendwise/domain/models/expense_model.dart';
 import 'package:spendwise/domain/use_cases/calculate_budget_usage_use_case.dart';
 
 /// 4 status standar layar pemuat data SpendWise.
@@ -21,6 +22,14 @@ enum BudgetUiState {
 enum BudgetAlertLevel {
   warning80,
   exceeded100,
+}
+
+/// Tingkat intensitas pengeluaran harian pada Kalender Heatmap (FR-19).
+enum HeatmapIntensity {
+  none,
+  low,
+  medium,
+  high,
 }
 
 /// Model event peringatan yang siap dikonsumsi oleh modal A-04 maupun
@@ -53,9 +62,59 @@ class BudgetThresholdAlert {
       : BudgetThresholdStatus.nearLimit.label;
 }
 
+/// Ringkasan pengeluaran harian untuk satu tanggal pada Kalender Heatmap (A-05).
+class DailySpendingSummary {
+  final DateTime date;
+  final int day;
+  final String isoDateKey;
+  final double totalAmount;
+  final int transactionCount;
+  final HeatmapIntensity intensity;
+  final ExpenseList expenses;
+
+  const DailySpendingSummary({
+    required this.date,
+    required this.day,
+    required this.isoDateKey,
+    required this.totalAmount,
+    required this.transactionCount,
+    required this.intensity,
+    required this.expenses,
+  });
+
+  bool get hasSpending => totalAmount > 0.0;
+}
+
+/// Ringkasan total pengeluaran per kategori untuk grafik Top Spending (A-05).
+class CategorySpendingSummary {
+  final int categoryId;
+  final String categoryName;
+  final String? categoryIcon;
+  final String? categoryColor;
+  final double totalAmount;
+  final int transactionCount;
+  final double percentage;
+  final double progressRatio;
+
+  const CategorySpendingSummary({
+    required this.categoryId,
+    required this.categoryName,
+    this.categoryIcon,
+    this.categoryColor,
+    required this.totalAmount,
+    required this.transactionCount,
+    required this.percentage,
+    required this.progressRatio,
+  });
+
+  int get roundedPercentage => percentage.round();
+}
+
 typedef BudgetSummaryList = List<BudgetSummary>;
 typedef BudgetAlertList = List<BudgetThresholdAlert>;
 typedef CategoryModelList = List<CategoryModel>;
+typedef DailySpendingList = List<DailySpendingSummary>;
+typedef CategorySpendingList = List<CategorySpendingSummary>;
 typedef ExpensesByPeriodLoader = Future<ExpenseList> Function(
   String periodMonthYear,
 );
@@ -107,12 +166,31 @@ class BudgetViewModel extends ChangeNotifier {
     return '$year-$month';
   }
 
+  static String _shiftPeriodMonth(String periodMonthYear, int monthDelta) {
+    final List<String> parts = periodMonthYear.trim().split('-');
+    if (parts.length != 2) return periodMonthYear;
+    final int? year = int.tryParse(parts[0]);
+    final int? month = int.tryParse(parts[1]);
+    if (year == null || month == null) return periodMonthYear;
+
+    final DateTime shifted = DateTime(year, month + monthDelta, 1);
+    return formatPeriodMonthYear(shifted);
+  }
+
   // ---------------------------------------------------------------------------
   // STATE UTAMA LAYAR (4 STATUS: loading, error, empty, data)
   // ---------------------------------------------------------------------------
 
   BudgetUiState _state = BudgetUiState.loading;
   BudgetUiState get state => _state;
+
+  /// Status khusus layar Analitik A-05 (bergantung pada ada/tidaknya transaksi
+  /// pada periode aktif, meski batas anggaran belum diatur).
+  BudgetUiState get analyticsState {
+    if (_state == BudgetUiState.loading) return BudgetUiState.loading;
+    if (_state == BudgetUiState.error) return BudgetUiState.error;
+    return _periodExpenses.isEmpty ? BudgetUiState.empty : BudgetUiState.data;
+  }
 
   String _selectedPeriod;
   String get selectedPeriod => _selectedPeriod;
@@ -131,6 +209,24 @@ class BudgetViewModel extends ChangeNotifier {
   BudgetAlertList get pendingModalAlerts =>
       BudgetAlertList.unmodifiable(_pendingModalAlerts);
 
+  ExpenseList _periodExpenses = const <ExpenseModel>[];
+  ExpenseList get periodExpenses => ExpenseList.unmodifiable(_periodExpenses);
+
+  String _previousPeriodMonthYear = '';
+  String get previousPeriodMonthYear => _previousPeriodMonthYear;
+
+  double _previousMonthTotalExpenses = 0.0;
+  double get previousMonthTotalExpenses => _previousMonthTotalExpenses;
+
+  DailySpendingList _dailySpendingSummaries = const <DailySpendingSummary>[];
+  DailySpendingList get dailySpendingSummaries =>
+      DailySpendingList.unmodifiable(_dailySpendingSummaries);
+
+  CategorySpendingList _categorySpendingSummaries =
+      const <CategorySpendingSummary>[];
+  CategorySpendingList get topSpendingCategories =>
+      CategorySpendingList.unmodifiable(_categorySpendingSummaries);
+
   String? _errorMessage;
   String? get errorMessage => _errorMessage;
 
@@ -138,7 +234,7 @@ class BudgetViewModel extends ChangeNotifier {
   bool get isSubmitting => _isSubmitting;
 
   // ---------------------------------------------------------------------------
-  // AGREGASI RINGKASAN PERIODE AKTIF (UNTUK HEADER A-03 & KARTU METRIK)
+  // AGREGASI RINGKASAN PERIODE AKTIF (UNTUK HEADER A-03 & KARTU METRIK A-05)
   // ---------------------------------------------------------------------------
 
   double get totalMonthlyLimit => _overview?.totalBudgetLimit ?? 0.0;
@@ -146,6 +242,35 @@ class BudgetViewModel extends ChangeNotifier {
   double get totalMonthlySpent => _overview?.totalBudgetedSpent ?? 0.0;
 
   double get totalAllExpenses => _overview?.totalAllExpenses ?? 0.0;
+
+  int get periodTransactionCount => _periodExpenses.length;
+
+  /// Persentase selisih pengeluaran periode aktif dibanding bulan sebelumnya.
+  /// Bernilai `null` jika bulan sebelumnya belum memiliki transaksi (`0`).
+  double? get expenseChangePercentage {
+    if (_previousMonthTotalExpenses <= 0.0) return null;
+    return ((totalAllExpenses - _previousMonthTotalExpenses) /
+            _previousMonthTotalExpenses) *
+        100.0;
+  }
+
+  double get maxDailyExpenseAmount {
+    double maxVal = 0.0;
+    for (final item in _dailySpendingSummaries) {
+      if (item.totalAmount > maxVal) {
+        maxVal = item.totalAmount;
+      }
+    }
+    return maxVal;
+  }
+
+  int get activeSpendingDaysCount {
+    int count = 0;
+    for (final item in _dailySpendingSummaries) {
+      if (item.hasSpending) count++;
+    }
+    return count;
+  }
 
   double get totalRemainingBudget {
     final double remaining = _overview?.totalRemainingBudget ?? 0.0;
@@ -167,10 +292,11 @@ class BudgetViewModel extends ChangeNotifier {
       _summaries.where((s) => s.isLimitReached).toList(growable: false);
 
   // ---------------------------------------------------------------------------
-  // LOAD, CHANGE PERIOD & RECALCULATE (FR-16 & SINKRONISASI TRANSAKSI)
+  // LOAD, CHANGE PERIOD & RECALCULATE (FR-16, FR-19 & SINKRONISASI TRANSAKSI)
   // ---------------------------------------------------------------------------
 
-  /// Mengubah periode `YYYY-MM` aktif dan langsung memuat ulang data anggaran.
+  /// Mengubah periode `YYYY-MM` aktif dan langsung memuat ulang data anggaran
+  /// serta analitik visual.
   Future<void> changePeriod(String newPeriodMonthYear) async {
     final String normalized = newPeriodMonthYear.trim();
     if (normalized.isEmpty || normalized == _selectedPeriod) return;
@@ -178,7 +304,8 @@ class BudgetViewModel extends ChangeNotifier {
     await loadBudgets();
   }
 
-  /// Memuat daftar batas anggaran dan menghitung pemakaian pada [_selectedPeriod].
+  /// Memuat daftar batas anggaran, pengeluaran periode aktif, dan data analitik
+  /// pada [_selectedPeriod].
   Future<void> loadBudgets({bool showLoading = true}) async {
     if (showLoading) {
       _state = BudgetUiState.loading;
@@ -206,6 +333,27 @@ class BudgetViewModel extends ChangeNotifier {
       final ExpenseList expenses = await _loadExpenses(_selectedPeriod);
       final CategoryModelList categories = await _loadCategories();
 
+      // Ambil total pengeluaran bulan sebelumnya untuk badge perbandingan A-05.
+      final String prevPeriod = _shiftPeriodMonth(_selectedPeriod, -1);
+      double prevTotal = 0.0;
+      try {
+        final ExpenseList prevExpenses = await _loadExpenses(prevPeriod);
+        for (final exp in prevExpenses) {
+          if (exp.amount > 0.0) {
+            prevTotal += exp.amount;
+          }
+        }
+      } catch (prevError, prevStack) {
+        if (kDebugMode) {
+          developer.log(
+            'Gagal memuat pengeluaran bulan sebelumnya ($prevPeriod): $prevError',
+            name: 'BudgetViewModel',
+            error: prevError,
+            stackTrace: prevStack,
+          );
+        }
+      }
+
       final MonthlyBudgetOverview computedOverview =
           _calculateUsageUseCase.execute(
         budgetLimits: limits,
@@ -227,6 +375,19 @@ class BudgetViewModel extends ChangeNotifier {
 
       _overview = computedOverview;
       _summaries = computedOverview.categorySummaries;
+      _periodExpenses = ExpenseList.unmodifiable(expenses);
+      _previousPeriodMonthYear = prevPeriod;
+      _previousMonthTotalExpenses = prevTotal;
+      _dailySpendingSummaries = _buildDailyHeatmapSummaries(
+        _selectedPeriod,
+        expenses,
+      );
+      _categorySpendingSummaries = _buildCategorySpendingBreakdown(
+        expenses,
+        categories,
+        computedOverview.totalAllExpenses,
+      );
+
       _activeAlerts = currentAlerts;
       if (newlyTriggeredAlerts.isNotEmpty) {
         _pendingModalAlerts = newlyTriggeredAlerts;
@@ -237,14 +398,14 @@ class BudgetViewModel extends ChangeNotifier {
     } catch (e, stackTrace) {
       if (kDebugMode) {
         developer.log(
-          'Gagal memuat ringkasan anggaran periode $_selectedPeriod: $e',
+          'Gagal memuat ringkasan anggaran & analitik periode $_selectedPeriod: $e',
           name: 'BudgetViewModel',
           error: e,
           stackTrace: stackTrace,
         );
       }
       _errorMessage =
-          'Gagal memuat data anggaran bulan $_selectedPeriod. Periksa koneksi atau coba lagi.';
+          'Gagal memuat data bulan $_selectedPeriod. Periksa koneksi atau coba lagi.';
       _state = BudgetUiState.error;
     }
 
@@ -252,7 +413,7 @@ class BudgetViewModel extends ChangeNotifier {
   }
 
   /// Dipanggil setelah transaksi pengeluaran baru disimpan, diubah, atau dihapus
-  /// (baik lewat form manual, OCR, maupun GoPay) untuk menghitung ulang anggaran.
+  /// untuk menghitung ulang anggaran & grafik analitik.
   Future<void> recalculateAfterExpenseChange({
     String? affectedPeriodMonthYear,
   }) async {
@@ -264,10 +425,140 @@ class BudgetViewModel extends ChangeNotifier {
     await loadBudgets(showLoading: false);
   }
 
-  /// Mengevaluasi ambang batas 80% dan 100% sesuai FR-21:
-  /// - < 80% : aman
-  /// - >= 80% & < 100% : tandai `alert_80_sent = 1` jika belum pernah dikirim
-  /// - >= 100% : batas tercapai / overspending
+  /// Menyusun agregasi harian untuk Kalender Heatmap (FR-19).
+  DailySpendingList _buildDailyHeatmapSummaries(
+    String periodMonthYear,
+    ExpenseList expenses,
+  ) {
+    final List<String> parts = periodMonthYear.trim().split('-');
+    if (parts.length != 2) return const <DailySpendingSummary>[];
+    final int? year = int.tryParse(parts[0]);
+    final int? month = int.tryParse(parts[1]);
+    if (year == null || month == null || month < 1 || month > 12) {
+      return const <DailySpendingSummary>[];
+    }
+
+    final int daysInMonth = DateTime(year, month + 1, 0).day;
+    final Map<int, List<ExpenseModel>> groupedByDay = <int, List<ExpenseModel>>{};
+    final Map<int, double> totalByDay = <int, double>{};
+
+    for (final expense in expenses) {
+      final double amount = expense.amount < 0.0 ? 0.0 : expense.amount;
+      final DateTime? parsedDate = DateTime.tryParse(expense.expenseDate.trim());
+      if (parsedDate == null) continue;
+      if (parsedDate.year != year || parsedDate.month != month) continue;
+
+      final int day = parsedDate.day;
+      groupedByDay.putIfAbsent(day, () => <ExpenseModel>[]).add(expense);
+      totalByDay[day] = (totalByDay[day] ?? 0.0) + amount;
+    }
+
+    double maxDaily = 0.0;
+    for (final total in totalByDay.values) {
+      if (total > maxDaily) {
+        maxDaily = total;
+      }
+    }
+
+    final String yearStr = year.toString().padLeft(4, '0');
+    final String monthStr = month.toString().padLeft(2, '0');
+    final DailySpendingList result = <DailySpendingSummary>[];
+
+    for (int day = 1; day <= daysInMonth; day++) {
+      final double dayTotal = totalByDay[day] ?? 0.0;
+      final ExpenseList dayExpenses =
+          groupedByDay[day] ?? const <ExpenseModel>[];
+
+      final HeatmapIntensity intensity;
+      if (dayTotal <= 0.0 || maxDaily <= 0.0) {
+        intensity = HeatmapIntensity.none;
+      } else {
+        final double ratio = dayTotal / maxDaily;
+        if (ratio >= 0.67) {
+          intensity = HeatmapIntensity.high;
+        } else if (ratio >= 0.34) {
+          intensity = HeatmapIntensity.medium;
+        } else {
+          intensity = HeatmapIntensity.low;
+        }
+      }
+
+      final String dayStr = day.toString().padLeft(2, '0');
+      result.add(
+        DailySpendingSummary(
+          date: DateTime(year, month, day),
+          day: day,
+          isoDateKey: '$yearStr-$monthStr-$dayStr',
+          totalAmount: dayTotal,
+          transactionCount: dayExpenses.length,
+          intensity: intensity,
+          expenses: ExpenseList.unmodifiable(dayExpenses),
+        ),
+      );
+    }
+
+    return result;
+  }
+
+  /// Menyusun daftar Top Spending per kategori yang diurutkan dari terbesar.
+  CategorySpendingList _buildCategorySpendingBreakdown(
+    ExpenseList expenses,
+    CategoryModelList categories,
+    double totalAllExpenses,
+  ) {
+    if (expenses.isEmpty) return const <CategorySpendingSummary>[];
+
+    final Map<int, CategoryModel> categoryLookup = <int, CategoryModel>{
+      for (final cat in categories)
+        if (cat.id != null) cat.id!: cat,
+    };
+
+    final Map<int, _CategoryAccumulator> accumulators =
+        <int, _CategoryAccumulator>{};
+
+    for (final expense in expenses) {
+      final double amount = expense.amount < 0.0 ? 0.0 : expense.amount;
+      final CategoryModel? matched = categoryLookup[expense.categoryId];
+
+      final _CategoryAccumulator acc = accumulators.putIfAbsent(
+        expense.categoryId,
+        () => _CategoryAccumulator(
+          categoryId: expense.categoryId,
+          categoryName:
+              expense.categoryName ?? matched?.name ?? 'Kategori Lainnya',
+          categoryIcon: expense.categoryIcon ?? matched?.iconName,
+          categoryColor: expense.categoryColor ?? matched?.colorHex,
+        ),
+      );
+
+      acc.totalAmount += amount;
+      acc.transactionCount += 1;
+    }
+
+    final double safeTotal = totalAllExpenses > 0.0 ? totalAllExpenses : 1.0;
+    final CategorySpendingList list = accumulators.values.map((acc) {
+      final double pct =
+          totalAllExpenses > 0.0 ? (acc.totalAmount / safeTotal) * 100.0 : 0.0;
+      final double ratio =
+          totalAllExpenses > 0.0 ? (acc.totalAmount / safeTotal).clamp(0.0, 1.0) : 0.0;
+
+      return CategorySpendingSummary(
+        categoryId: acc.categoryId,
+        categoryName: acc.categoryName,
+        categoryIcon: acc.categoryIcon,
+        categoryColor: acc.categoryColor,
+        totalAmount: acc.totalAmount,
+        transactionCount: acc.transactionCount,
+        percentage: pct,
+        progressRatio: ratio,
+      );
+    }).toList(growable: false);
+
+    list.sort((a, b) => b.totalAmount.compareTo(a.totalAmount));
+    return list;
+  }
+
+  /// Mengevaluasi ambang batas 80% dan 100% sesuai FR-21.
   Future<void> _evaluateThresholdAlert({
     required BudgetSummary summary,
     required BudgetAlertList currentAlerts,
@@ -323,8 +614,7 @@ class BudgetViewModel extends ChangeNotifier {
     }
   }
 
-  /// Menandai bahwa modal peringatan A-04 / notifikasi lokal sudah ditampilkan
-  /// ke pengguna sehingga tidak muncul berulang pada rebuild UI berikutnya.
+  /// Menandai bahwa modal peringatan A-04 / notifikasi lokal sudah ditampilkan.
   void consumePendingModalAlerts() {
     if (_pendingModalAlerts.isEmpty) return;
     _pendingModalAlerts = const <BudgetThresholdAlert>[];
@@ -335,7 +625,6 @@ class BudgetViewModel extends ChangeNotifier {
   // CREATE, UPDATE, DELETE BATAS ANGGARAN (FR-15, FR-17, FR-18)
   // ---------------------------------------------------------------------------
 
-  /// Menyimpan batas anggaran kategori baru (FR-15) lalu menyegarkan daftar.
   Future<bool> saveBudget({
     required int categoryId,
     required double monthlyLimit,
@@ -392,9 +681,6 @@ class BudgetViewModel extends ChangeNotifier {
     }
   }
 
-  /// Memperbarui nominal batas anggaran yang sudah ada (FR-17).
-  /// Jika batas baru dinaikkan sehingga pemakaian turun di bawah 80%,
-  /// flag `alert80Sent` di-reset agar peringatan dapat aktif kembali bila naik lagi.
   Future<bool> updateBudget({
     required BudgetLimit existingBudget,
     required double newMonthlyLimit,
@@ -453,7 +739,6 @@ class BudgetViewModel extends ChangeNotifier {
     }
   }
 
-  /// Menghapus batas anggaran dengan pola soft-delete (`is_deleted = 1`) (FR-18).
   Future<bool> deleteBudget(int budgetId) async {
     if (budgetId <= 0) return false;
 
@@ -488,4 +773,20 @@ class BudgetViewModel extends ChangeNotifier {
       return false;
     }
   }
+}
+
+class _CategoryAccumulator {
+  final int categoryId;
+  final String categoryName;
+  final String? categoryIcon;
+  final String? categoryColor;
+  double totalAmount = 0.0;
+  int transactionCount = 0;
+
+  _CategoryAccumulator({
+    required this.categoryId,
+    required this.categoryName,
+    this.categoryIcon,
+    this.categoryColor,
+  });
 }
