@@ -43,10 +43,9 @@ class _SpendWiseAppState extends State<SpendWiseApp> {
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
-        Provider<DbHelper>.value(value: DbHelper.instance),
         Provider<BudgetRepository>(
-          create: (BuildContext context) => BudgetRepositoryImpl(
-            dbHelper: context.read<DbHelper>(),
+          create: (_) => BudgetRepositoryImpl(
+            dbHelper: DbHelper.instance,
           ),
         ),
         ChangeNotifierProvider<BudgetViewModel>(

@@ -32,8 +32,9 @@ class TransactionViewModel extends ChangeNotifier {
   bool _isSubmitting = false;
   bool get isSubmitting => _isSubmitting;
   bool _disposed = false;
+  bool _isBackgroundSyncRunning = false;
 
-    Future<void> loadInitialData() async {
+  Future<void> loadInitialData() async {
     _state = TransactionUiState.loading;
     _errorMessage = null;
     notifyListeners();
@@ -61,11 +62,16 @@ class TransactionViewModel extends ChangeNotifier {
       _state = TransactionUiState.error;
     }
 
-    notifyListeners();
-    _syncInBackground();
+    if (!_disposed) {
+      notifyListeners();
+      _syncInBackground();
+    }
   }
 
   Future<void> _syncInBackground() async {
+    if (_isBackgroundSyncRunning || _isSubmitting || _disposed) return;
+    _isBackgroundSyncRunning = true;
+
     try {
       final count = await _repository.syncPendingExpenses();
       if (count > 0 && !_disposed) {
@@ -84,6 +90,8 @@ class TransactionViewModel extends ChangeNotifier {
           stackTrace: stackTrace,
         );
       }
+    } finally {
+      _isBackgroundSyncRunning = false;
     }
   }
 
@@ -93,22 +101,23 @@ class TransactionViewModel extends ChangeNotifier {
     super.dispose();
   }
 
-    Future<bool> addExpense(ExpenseModel expense) async {
+  Future<bool> addExpense(ExpenseModel expense) async {
     final id = await addExpenseWithId(expense);
     return id != null;
   }
 
-    Future<int?> addExpenseWithId(ExpenseModel expense) async {
-      _isSubmitting = true;
-      _errorMessage = null;
-      notifyListeners();
+  Future<int?> addExpenseWithId(ExpenseModel expense) async {
+    if (_isSubmitting) return null;
+    _isSubmitting = true;
+    _errorMessage = null;
+    notifyListeners();
 
-      try {
+    try {
       final id = await _repository.saveExpenseWithId(expense);
       if (id == null) {
         _errorMessage = 'Pengeluaran gagal disimpan ke database lokal.';
         _isSubmitting = false;
-        notifyListeners();
+        if (!_disposed) notifyListeners();
         return null;
       }
 
@@ -117,7 +126,7 @@ class TransactionViewModel extends ChangeNotifier {
           ? TransactionUiState.empty
           : TransactionUiState.data;
       _isSubmitting = false;
-      notifyListeners();
+      if (!_disposed) notifyListeners();
       return id;
     } catch (e, stackTrace) {
       if (kDebugMode) {
@@ -130,12 +139,13 @@ class TransactionViewModel extends ChangeNotifier {
       }
       _errorMessage = 'Terjadi kesalahan saat menyimpan pengeluaran.';
       _isSubmitting = false;
-      notifyListeners();
+      if (!_disposed) notifyListeners();
       return null;
     }
   }
 
   Future<bool> updateExpense(ExpenseModel expense) async {
+    if (_isSubmitting) return false;
     _isSubmitting = true;
     _errorMessage = null;
     notifyListeners();
@@ -145,7 +155,7 @@ class TransactionViewModel extends ChangeNotifier {
       if (!updated) {
         _errorMessage = 'Pengeluaran gagal diperbarui di database lokal.';
         _isSubmitting = false;
-        notifyListeners();
+        if (!_disposed) notifyListeners();
         return false;
       }
 
@@ -154,7 +164,7 @@ class TransactionViewModel extends ChangeNotifier {
           ? TransactionUiState.empty
           : TransactionUiState.data;
       _isSubmitting = false;
-      notifyListeners();
+      if (!_disposed) notifyListeners();
       return true;
     } catch (e, stackTrace) {
       if (kDebugMode) {
@@ -167,7 +177,7 @@ class TransactionViewModel extends ChangeNotifier {
       }
       _errorMessage = 'Terjadi kesalahan saat memperbarui pengeluaran.';
       _isSubmitting = false;
-      notifyListeners();
+      if (!_disposed) notifyListeners();
       return false;
     }
   }
@@ -192,6 +202,6 @@ class TransactionViewModel extends ChangeNotifier {
       _errorMessage = 'Gagal menghapus pengeluaran.';
       _state = TransactionUiState.error;
     }
-    notifyListeners();
+    if (!_disposed) notifyListeners();
   }
 }

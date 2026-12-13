@@ -1,14 +1,14 @@
 import 'dart:async';
 import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
+import 'package:spendwise/domain/models/budget_limit_model.dart';
 import 'package:spendwise/domain/models/category_model.dart';
 import 'package:spendwise/domain/models/expense_model.dart';
 import 'package:spendwise/domain/models/receipt_model.dart';
-import 'package:spendwise/domain/models/budget_limit_model.dart';
 
-typedef BudgetLimitList = List<BudgetLimit>;
 typedef CategorySpentMap = Map<int, double>;
 typedef ExpenseList = List<ExpenseModel>;
+typedef BudgetLimitList = List<BudgetLimit>;
 
 class DbHelper {
   static final DbHelper instance = DbHelper._init();
@@ -72,7 +72,7 @@ class DbHelper {
       )
     ''');
 
-   await db.execute('''
+    await db.execute('''
       CREATE TABLE budget_limits (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         category_id INTEGER NOT NULL,
@@ -159,7 +159,8 @@ class DbHelper {
         )
       ''');
     }
-        if (oldVersion < 4) {
+
+    if (oldVersion < 4) {
       await db.execute('''
         CREATE TABLE IF NOT EXISTS budget_limits (
           id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -289,206 +290,6 @@ class DbHelper {
     return db.delete('receipt_images', where: 'id = ?', whereArgs: [id]);
   }
 
-  Future<int> insertBudgetLimit(
-    BudgetLimit budget, {
-    bool isSynced = false,
-    String? updatedAt,
-  }) async {
-    final db = await database;
-    final String nowIso = updatedAt ?? DateTime.now().toIso8601String();
-    final String normalizedPeriod = budget.periodMonthYear.trim();
-
-    final existingRows = await db.query(
-      'budget_limits',
-      where: 'category_id = ? AND period_month_year = ?',
-      whereArgs: [budget.categoryId, normalizedPeriod],
-      orderBy: 'id DESC',
-      limit: 1,
-    );
-
-    if (existingRows.isNotEmpty) {
-      final int existingId = existingRows.first['id'] as int;
-      await db.update(
-        'budget_limits',
-        <String, dynamic>{
-          'monthly_limit': budget.monthlyLimit,
-          'alert_80_sent': 0,
-          'is_synced': isSynced ? 1 : 0,
-          'updated_at': nowIso,
-          'is_deleted': 0,
-        },
-        where: 'id = ?',
-        whereArgs: [existingId],
-      );
-      return existingId;
-    }
-
-    final row = budget
-        .copyWith(
-          periodMonthYear: normalizedPeriod,
-          isSynced: isSynced,
-          updatedAt: nowIso,
-          isDeleted: false,
-        )
-        .toSqliteMap(includeId: false);
-
-    return db.insert('budget_limits', row);
-  }
-
-  Future<BudgetLimitList> getBudgetLimitsByPeriod(
-    String periodMonthYear,
-  ) async {
-    final db = await database;
-    final rows = await db.rawQuery(
-      '''
-      SELECT budget_limits.*,
-             categories.name AS category_name,
-             categories.icon_name,
-             categories.color_hex
-      FROM budget_limits
-      INNER JOIN categories ON budget_limits.category_id = categories.id
-      WHERE budget_limits.period_month_year = ?
-        AND budget_limits.is_deleted = 0
-      ORDER BY budget_limits.id ASC
-      ''',
-      [periodMonthYear.trim()],
-    );
-    return rows.map((row) => BudgetLimit.fromJson(row)).toList();
-  }
-
-  Future<BudgetLimit?> getBudgetLimitById(int id) async {
-    final db = await database;
-    final rows = await db.rawQuery(
-      '''
-      SELECT budget_limits.*,
-             categories.name AS category_name,
-             categories.icon_name,
-             categories.color_hex
-      FROM budget_limits
-      INNER JOIN categories ON budget_limits.category_id = categories.id
-      WHERE budget_limits.id = ?
-        AND budget_limits.is_deleted = 0
-      LIMIT 1
-      ''',
-      [id],
-    );
-    if (rows.isEmpty) return null;
-    return BudgetLimit.fromJson(rows.first);
-  }
-
-  Future<BudgetLimit?> getBudgetLimitByCategoryAndPeriod({
-    required int categoryId,
-    required String periodMonthYear,
-  }) async {
-    final db = await database;
-    final rows = await db.rawQuery(
-      '''
-      SELECT budget_limits.*,
-             categories.name AS category_name,
-             categories.icon_name,
-             categories.color_hex
-      FROM budget_limits
-      INNER JOIN categories ON budget_limits.category_id = categories.id
-      WHERE budget_limits.category_id = ?
-        AND budget_limits.period_month_year = ?
-        AND budget_limits.is_deleted = 0
-      LIMIT 1
-      ''',
-      [categoryId, periodMonthYear.trim()],
-    );
-    if (rows.isEmpty) return null;
-    return BudgetLimit.fromJson(rows.first);
-  }
-
-  Future<int> updateBudgetLimit(
-    BudgetLimit budget, {
-    bool isSynced = false,
-    String? updatedAt,
-  }) async {
-    final int? id = budget.id;
-    if (id == null || id <= 0) return 0;
-
-    final db = await database;
-    final String nowIso = updatedAt ?? DateTime.now().toIso8601String();
-    return db.update(
-      'budget_limits',
-      <String, dynamic>{
-        'category_id': budget.categoryId,
-        'monthly_limit': budget.monthlyLimit,
-        'period_month_year': budget.periodMonthYear.trim(),
-        'alert_80_sent': budget.alert80Sent ? 1 : 0,
-        'is_synced': isSynced ? 1 : 0,
-        'updated_at': nowIso,
-      },
-      where: 'id = ? AND is_deleted = 0',
-      whereArgs: [id],
-    );
-  }
-
-  Future<int> updateBudgetAlert80Sent(
-    int id, {
-    bool sent = true,
-    String? updatedAt,
-  }) async {
-    final db = await database;
-    return db.update(
-      'budget_limits',
-      <String, dynamic>{
-        'alert_80_sent': sent ? 1 : 0,
-        'is_synced': 0,
-        'updated_at': updatedAt ?? DateTime.now().toIso8601String(),
-      },
-      where: 'id = ? AND is_deleted = 0',
-      whereArgs: [id],
-    );
-  }
-
-  Future<int> softDeleteBudgetLimit(int id, {String? updatedAt}) async {
-    final db = await database;
-    return db.update(
-      'budget_limits',
-      <String, dynamic>{
-        'is_deleted': 1,
-        'is_synced': 0,
-        'updated_at': updatedAt ?? DateTime.now().toIso8601String(),
-      },
-      where: 'id = ?',
-      whereArgs: [id],
-    );
-  }
-
-  Future<int> hardDeleteBudgetLimit(int id) async {
-    final db = await database;
-    return db.delete(
-      'budget_limits',
-      where: 'id = ?',
-      whereArgs: [id],
-    );
-  }
-
-  Future<int> markBudgetLimitSynced(int id, {String? updatedAt}) async {
-    final db = await database;
-    return db.update(
-      'budget_limits',
-      <String, dynamic>{
-        'is_synced': 1,
-        'updated_at': updatedAt ?? DateTime.now().toIso8601String(),
-      },
-      where: 'id = ?',
-      whereArgs: [id],
-    );
-  }
-
-  Future<BudgetLimitList> getUnsyncedBudgetLimits() async {
-    final db = await database;
-    final rows = await db.query(
-      'budget_limits',
-      where: 'is_synced = 0',
-      orderBy: 'id ASC',
-    );
-    return rows.map((row) => BudgetLimit.fromJson(row)).toList();
-  }
-
   Future<bool> _expensesHasIsDeletedColumn(Database db) async {
     final result = await db.rawQuery('PRAGMA table_info(expenses)');
     for (final row in result) {
@@ -552,5 +353,201 @@ class DbHelper {
     );
 
     return rows.map((row) => ExpenseModel.fromJson(row)).toList();
-}
+  }
+
+  // ===========================================================================
+  // MODUL 3: BATAS ANGGARAN BULANAN PER KATEGORI (budget_limits)
+  // ===========================================================================
+
+  Future<int> insertBudgetLimit(
+    BudgetLimit budget, {
+    bool isSynced = false,
+    String? updatedAt,
+  }) async {
+    final db = await database;
+    final nowIso = updatedAt ?? DateTime.now().toIso8601String();
+
+    final existing = await db.query(
+      'budget_limits',
+      where: 'category_id = ? AND period_month_year = ?',
+      whereArgs: [budget.categoryId, budget.periodMonthYear],
+      limit: 1,
+    );
+
+    if (existing.isNotEmpty) {
+      final existingId = existing.first['id'] as int;
+      await db.update(
+        'budget_limits',
+        {
+          'monthly_limit': budget.monthlyLimit,
+          'alert_80_sent': 0,
+          'is_synced': isSynced ? 1 : 0,
+          'updated_at': nowIso,
+          'is_deleted': 0,
+        },
+        where: 'id = ?',
+        whereArgs: [existingId],
+      );
+      return existingId;
+    }
+
+    final data = budget.toJson()
+      ..remove('id')
+      ..['is_synced'] = isSynced ? 1 : 0
+      ..['updated_at'] = nowIso
+      ..['is_deleted'] = 0;
+
+    return db.insert('budget_limits', data);
+  }
+
+  Future<BudgetLimitList> getBudgetLimitsByPeriod(
+    String periodMonthYear,
+  ) async {
+    final db = await database;
+    final rows = await db.rawQuery(
+      '''
+      SELECT
+        b.id,
+        b.category_id,
+        b.monthly_limit,
+        b.period_month_year,
+        b.alert_80_sent,
+        b.is_synced,
+        b.updated_at,
+        b.is_deleted,
+        c.name AS category_name,
+        c.icon_name AS category_icon,
+        c.color_hex AS category_color
+      FROM budget_limits b
+      LEFT JOIN categories c ON b.category_id = c.id
+      WHERE b.period_month_year = ? AND b.is_deleted = 0
+      ORDER BY b.id ASC
+      ''',
+      [periodMonthYear],
+    );
+
+    return rows.map(BudgetLimit.fromJson).toList(growable: false);
+  }
+
+  Future<BudgetLimit?> getBudgetLimitById(int id) async {
+    final db = await database;
+    final rows = await db.rawQuery(
+      '''
+      SELECT
+        b.*,
+        c.name AS category_name,
+        c.icon_name AS category_icon,
+        c.color_hex AS category_color
+      FROM budget_limits b
+      LEFT JOIN categories c ON b.category_id = c.id
+      WHERE b.id = ? AND b.is_deleted = 0
+      LIMIT 1
+      ''',
+      [id],
+    );
+
+    if (rows.isEmpty) return null;
+    return BudgetLimit.fromJson(rows.first);
+  }
+
+  Future<BudgetLimit?> getBudgetLimitByCategoryAndPeriod({
+    required int categoryId,
+    required String periodMonthYear,
+  }) async {
+    final db = await database;
+    final rows = await db.rawQuery(
+      '''
+      SELECT
+        b.*,
+        c.name AS category_name,
+        c.icon_name AS category_icon,
+        c.color_hex AS category_color
+      FROM budget_limits b
+      LEFT JOIN categories c ON b.category_id = c.id
+      WHERE b.category_id = ? AND b.period_month_year = ? AND b.is_deleted = 0
+      LIMIT 1
+      ''',
+      [categoryId, periodMonthYear],
+    );
+
+    if (rows.isEmpty) return null;
+    return BudgetLimit.fromJson(rows.first);
+  }
+
+  Future<int> updateBudgetLimit(
+    BudgetLimit budget, {
+    bool isSynced = false,
+    String? updatedAt,
+  }) async {
+    final id = budget.id;
+    if (id == null) return 0;
+
+    final db = await database;
+    final values = budget.toJson()
+      ..remove('id')
+      ..['is_synced'] = isSynced ? 1 : 0
+      ..['updated_at'] = updatedAt ?? DateTime.now().toIso8601String();
+
+    return db.update(
+      'budget_limits',
+      values,
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
+  Future<int> softDeleteBudgetLimit(int id) async {
+    final db = await database;
+    return db.update(
+      'budget_limits',
+      {
+        'is_deleted': 1,
+        'is_synced': 0,
+        'updated_at': DateTime.now().toIso8601String(),
+      },
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
+  Future<int> hardDeleteBudgetLimit(int id) async {
+    final db = await database;
+    return db.delete(
+      'budget_limits',
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
+  Future<int> updateBudgetAlert80Sent(int id, {bool sent = true}) async {
+    final db = await database;
+    return db.update(
+      'budget_limits',
+      {
+        'alert_80_sent': sent ? 1 : 0,
+        'updated_at': DateTime.now().toIso8601String(),
+      },
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
+  Future<BudgetLimitList> getUnsyncedBudgetLimits() async {
+    final db = await database;
+    final rows = await db.query(
+      'budget_limits',
+      where: 'is_synced = 0',
+    );
+    return rows.map(BudgetLimit.fromJson).toList(growable: false);
+  }
+
+  Future<int> markBudgetLimitSynced(int id) async {
+    final db = await database;
+    return db.update(
+      'budget_limits',
+      {'is_synced': 1},
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
 }

@@ -1,8 +1,13 @@
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
 import 'package:spendwise/domain/models/category_model.dart';
 import 'package:spendwise/domain/models/expense_model.dart';
 import 'package:spendwise/modules/expense/screens/expense_list_screen.dart';
+import 'package:spendwise/ui/budgets/view_models/budget_viewmodel.dart';
+import 'package:spendwise/ui/budgets/widgets/budget_analytics_screen.dart';
+import 'package:spendwise/ui/budgets/widgets/budget_warning_modal.dart';
 import '../../../presentation/viewmodels/transaction_viewmodel.dart';
 
 class BerandaScreen extends StatefulWidget {
@@ -39,6 +44,14 @@ class _BerandaScreenState extends State<BerandaScreen> {
     super.dispose();
   }
 
+  BudgetViewModel? _tryWatchBudgetViewModel(BuildContext context) {
+    try {
+      return context.watch<BudgetViewModel>();
+    } on ProviderNotFoundException {
+      return null;
+    }
+  }
+
   Future<void> _openExpenseList() async {
     if (widget.onLihatSemuaRiwayat != null) {
       widget.onLihatSemuaRiwayat!();
@@ -53,6 +66,17 @@ class _BerandaScreenState extends State<BerandaScreen> {
     );
     if (!mounted) return;
     await _viewModel.loadInitialData();
+  }
+
+  Future<void> _openAnalyticsScreen() async {
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => BudgetAnalyticsScreen(
+          onLihatPengeluaran: widget.onLihatSemuaRiwayat,
+        ),
+      ),
+    );
   }
 
   String _formatRupiah(double amount, {String symbol = 'Rp'}) {
@@ -100,22 +124,30 @@ class _BerandaScreenState extends State<BerandaScreen> {
     return null;
   }
 
-  double _calculateMonthlyTotal(List<ExpenseModel> expenses) {
+  List<ExpenseModel> _getCurrentMonthExpenses(List<ExpenseModel> expenses) {
     final now = DateTime.now();
-    var total = 0.0;
-    for (final exp in expenses) {
+    return expenses.where((exp) {
       final parsed = DateTime.tryParse(exp.expenseDate);
-      if (parsed != null && parsed.year == now.year && parsed.month == now.month) {
-        total += exp.amount;
-      }
+      return parsed != null &&
+          parsed.year == now.year &&
+          parsed.month == now.month;
+    }).toList();
+  }
+
+  double _calculateMonthlyTotal(List<ExpenseModel> expenses) {
+    var total = 0.0;
+    for (final exp in _getCurrentMonthExpenses(expenses)) {
+      total += exp.amount;
     }
     return total;
   }
 
   List<ExpenseModel> _getRecentExpenses(List<ExpenseModel> expenses) {
     final sorted = [...expenses]..sort((a, b) {
-        final dateA = DateTime.tryParse(a.expenseDate) ?? DateTime.fromMillisecondsSinceEpoch(0);
-        final dateB = DateTime.tryParse(b.expenseDate) ?? DateTime.fromMillisecondsSinceEpoch(0);
+        final dateA = DateTime.tryParse(a.expenseDate) ??
+            DateTime.fromMillisecondsSinceEpoch(0);
+        final dateB = DateTime.tryParse(b.expenseDate) ??
+            DateTime.fromMillisecondsSinceEpoch(0);
         return dateB.compareTo(dateA);
       });
     return sorted.take(3).toList();
@@ -123,6 +155,9 @@ class _BerandaScreenState extends State<BerandaScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final budgetVm = _tryWatchBudgetViewModel(context);
+    final alertCount = budgetVm?.activeAlerts.length ?? 0;
+
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
       appBar: AppBar(
@@ -143,9 +178,56 @@ class _BerandaScreenState extends State<BerandaScreen> {
           ],
         ),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.notifications_outlined, color: Colors.black),
-            onPressed: () {},
+          Stack(
+            clipBehavior: Clip.none,
+            children: [
+              IconButton(
+                icon: const Icon(
+                  Icons.notifications_outlined,
+                  color: Colors.black,
+                ),
+                onPressed: () {
+                  if (budgetVm == null || budgetVm.activeAlerts.isEmpty) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text(
+                          'Semua anggaran bulan ini dalam batas aman.',
+                        ),
+                      ),
+                    );
+                    return;
+                  }
+                  BudgetWarningModal.show(
+                    context,
+                    alerts: budgetVm.activeAlerts,
+                    onLihatPengeluaran: widget.onLihatSemuaRiwayat,
+                  );
+                },
+              ),
+              if (alertCount > 0)
+                Positioned(
+                  right: 8,
+                  top: 8,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 5,
+                      vertical: 1,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFEF4444),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      alertCount.toString(),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
           ),
         ],
       ),
@@ -164,7 +246,8 @@ class _BerandaScreenState extends State<BerandaScreen> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        _viewModel.errorMessage ?? 'Gagal memuat data pengeluaran.',
+                        _viewModel.errorMessage ??
+                            'Gagal memuat data pengeluaran.',
                         textAlign: TextAlign.center,
                         style: const TextStyle(color: Colors.redAccent),
                       ),
@@ -180,27 +263,45 @@ class _BerandaScreenState extends State<BerandaScreen> {
 
             case TransactionUiState.empty:
             case TransactionUiState.data:
+              final monthlyExpenses =
+                  _getCurrentMonthExpenses(_viewModel.expenses);
               final totalBulanIni = _calculateMonthlyTotal(_viewModel.expenses);
               final recentExpenses = _getRecentExpenses(_viewModel.expenses);
+              final double totalBudgetAllCategories =
+                  budgetVm?.totalMonthlyLimit ?? 0.0;
+
               return RefreshIndicator(
-                onRefresh: _viewModel.loadInitialData,
+                onRefresh: () async {
+                  await _viewModel.loadInitialData();
+                  await budgetVm?.loadBudgets(showLoading: false);
+                },
                 color: const Color(0xFF2563EB),
                 child: SingleChildScrollView(
                   physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.all(16.0),
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _buildDashboardCard(totalBulanIni),
+                      _buildDashboardCard(
+                        totalBulanIni,
+                        totalBudgetAllCategories,
+                      ),
                       const SizedBox(height: 16),
-                      _buildWarningCard(),
+                      _buildAnalyticsPreviewCard(
+                        monthlyExpenses,
+                        _viewModel.categories,
+                        totalBulanIni,
+                      ),
                       const SizedBox(height: 24),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           const Text(
                             'Transaksi Terbaru',
-                            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                           TextButton(
                             onPressed: _openExpenseList,
@@ -212,7 +313,10 @@ class _BerandaScreenState extends State<BerandaScreen> {
                         ],
                       ),
                       const SizedBox(height: 12),
-                      _buildRecentTransactions(recentExpenses, _viewModel.categories),
+                      _buildRecentTransactions(
+                        recentExpenses,
+                        _viewModel.categories,
+                      ),
                     ],
                   ),
                 ),
@@ -223,10 +327,35 @@ class _BerandaScreenState extends State<BerandaScreen> {
     );
   }
 
-  Widget _buildDashboardCard(double totalBulanIni) {
-    const double targetBudget = 2000000;
-    final double remainingBudget = targetBudget - totalBulanIni;
-    final double percentage = totalBulanIni / targetBudget;
+  Widget _buildDashboardCard(double totalBulanIni, double targetBudget) {
+    final bool hasBudget = targetBudget > 0;
+    final double remainingBudget =
+        hasBudget ? (targetBudget - totalBulanIni) : 0.0;
+    final double percentage =
+        hasBudget ? (totalBulanIni / targetBudget) : 0.0;
+    final double clampedProgress = percentage.clamp(0.0, 1.0);
+
+    final Color statusColor;
+    final Color statusBgColor;
+    final String statusText;
+
+    if (!hasBudget) {
+      statusColor = const Color(0xFF64748B);
+      statusBgColor = const Color(0xFFF1F5F9);
+      statusText = 'Belum diatur';
+    } else if (percentage >= 1.0) {
+      statusColor = const Color(0xFFEF4444);
+      statusBgColor = Colors.red.shade50;
+      statusText = 'Melebihi batas';
+    } else if (percentage >= 0.8) {
+      statusColor = const Color(0xFFF59E0B);
+      statusBgColor = Colors.orange.shade50;
+      statusText = 'Kritis';
+    } else {
+      statusColor = const Color(0xFF10B981);
+      statusBgColor = Colors.green.shade50;
+      statusText = 'Aman';
+    }
 
     return Container(
       padding: const EdgeInsets.all(20),
@@ -241,9 +370,15 @@ class _BerandaScreenState extends State<BerandaScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text('Pengeluaran Bulan Ini', style: TextStyle(color: Colors.grey)),
+              const Text(
+                'Pengeluaran Bulan Ini',
+                style: TextStyle(color: Colors.grey),
+              ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
                 decoration: BoxDecoration(
                   color: Colors.blue.shade50,
                   borderRadius: BorderRadius.circular(20),
@@ -268,13 +403,23 @@ class _BerandaScreenState extends State<BerandaScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Anggaran: ${_formatRupiah(targetBudget)}',
+                hasBudget
+                    ? 'Total Anggaran: ${_formatRupiah(targetBudget)}'
+                    : 'Total Anggaran: Rp0',
                 style: const TextStyle(color: Colors.grey),
               ),
               Text(
-                'Sisa ${_formatRupiah(remainingBudget)}',
-                style: const TextStyle(
-                  color: Colors.green,
+                hasBudget
+                    ? (remainingBudget >= 0
+                        ? 'Sisa ${_formatRupiah(remainingBudget)}'
+                        : 'Lebih ${_formatRupiah(remainingBudget.abs())}')
+                    : 'Atur di tab Anggaran',
+                style: TextStyle(
+                  color: hasBudget
+                      ? (remainingBudget >= 0
+                          ? const Color(0xFF10B981)
+                          : const Color(0xFFEF4444))
+                      : Colors.grey,
                   fontWeight: FontWeight.bold,
                 ),
               ),
@@ -284,9 +429,15 @@ class _BerandaScreenState extends State<BerandaScreen> {
           ClipRRect(
             borderRadius: BorderRadius.circular(4),
             child: LinearProgressIndicator(
-              value: percentage > 1 ? 1 : percentage,
+              value: clampedProgress,
               backgroundColor: const Color(0xFFE2E8F0),
-              valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF2563EB)),
+              valueColor: AlwaysStoppedAnimation<Color>(
+                percentage >= 1.0
+                    ? const Color(0xFFEF4444)
+                    : percentage >= 0.8
+                        ? const Color(0xFFF59E0B)
+                        : const Color(0xFF2563EB),
+              ),
               minHeight: 8,
             ),
           ),
@@ -295,27 +446,29 @@ class _BerandaScreenState extends State<BerandaScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                '${(percentage * 100).toStringAsFixed(0)}% anggaran terpakai',
+                hasBudget
+                    ? '${(percentage * 100).toStringAsFixed(0)}% dari total anggaran terpakai'
+                    : 'Belum ada batas anggaran bulan ini',
                 style: const TextStyle(color: Colors.grey, fontSize: 12),
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: percentage > 0.8 ? Colors.red.shade50 : Colors.green.shade50,
+                  color: statusBgColor,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Row(
                   children: [
                     Icon(
                       Icons.circle,
-                      color: percentage > 0.8 ? Colors.red : Colors.green,
+                      color: statusColor,
                       size: 8,
                     ),
                     const SizedBox(width: 4),
                     Text(
-                      percentage > 0.8 ? 'Kritis' : 'Aman',
+                      statusText,
                       style: TextStyle(
-                        color: percentage > 0.8 ? Colors.red : Colors.green,
+                        color: statusColor,
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
                       ),
@@ -330,38 +483,199 @@ class _BerandaScreenState extends State<BerandaScreen> {
     );
   }
 
-  Widget _buildWarningCard() {
+  Widget _buildAnalyticsPreviewCard(
+    List<ExpenseModel> monthlyExpenses,
+    List<CategoryModel> categories,
+    double totalBulanIni,
+  ) {
+    final Map<int, double> spentByCategory = <int, double>{};
+    for (final exp in monthlyExpenses) {
+      spentByCategory[exp.categoryId] =
+          (spentByCategory[exp.categoryId] ?? 0.0) + exp.amount;
+    }
+
+    final List<MapEntry<int, double>> sortedEntries =
+        spentByCategory.entries.where((e) => e.value > 0).toList()
+          ..sort((a, b) => b.value.compareTo(a.value));
+
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFFBEB),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFFCD34D)),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.grey.shade200),
       ),
-      child: const Row(
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.warning_amber_rounded, color: Color(0xFFD97706)),
-          SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Catatan Tim',
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Row(
+                children: [
+                  Icon(
+                    Icons.donut_large_rounded,
+                    size: 20,
+                    color: Color(0xFF2563EB),
+                  ),
+                  SizedBox(width: 8),
+                  Text(
+                    'Analitik Pengeluaran',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF0F172A),
+                    ),
+                  ),
+                ],
+              ),
+              TextButton(
+                onPressed: _openAnalyticsScreen,
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                child: const Text(
+                  'Lihat selengkapnya >',
                   style: TextStyle(
-                    color: Color(0xFF92400E),
-                    fontWeight: FontWeight.bold,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF2563EB),
                   ),
                 ),
-                SizedBox(height: 4),
-                Text(
-                  'Fitur limit warning per kategori akan dikerjakan oleh Nasywa.',
-                  style: TextStyle(color: Color(0xFF92400E), fontSize: 12),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          if (sortedEntries.isEmpty || totalBulanIni <= 0)
+            Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF1F5F9),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(
+                    Icons.pie_chart_outline_rounded,
+                    color: Color(0xFF64748B),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                const Expanded(
+                  child: Text(
+                    'Belum ada pengeluaran bulan ini. Ketuk "Lihat selengkapnya >" untuk membuka visual analitik & laporan PDF.',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Color(0xFF64748B),
+                    ),
+                  ),
+                ),
+              ],
+            )
+          else
+            Row(
+              children: [
+                SizedBox(
+                  width: 112,
+                  height: 112,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      PieChart(
+                        PieChartData(
+                          sectionsSpace: 2,
+                          centerSpaceRadius: 30,
+                          startDegreeOffset: -90,
+                          sections: sortedEntries.map((entry) {
+                            final cat = _findCategory(entry.key, categories);
+                            final color = _getColor(cat?.colorHex);
+                            return PieChartSectionData(
+                              color: color,
+                              value: entry.value,
+                              radius: 18,
+                              showTitle: false,
+                            );
+                          }).toList(),
+                        ),
+                      ),
+                      Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            '${sortedEntries.length}',
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.bold,
+                              color: Color(0xFF0F172A),
+                            ),
+                          ),
+                          const Text(
+                            'Kategori',
+                            style: TextStyle(
+                              fontSize: 10,
+                              color: Color(0xFF64748B),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: sortedEntries.take(3).map((entry) {
+                      final cat = _findCategory(entry.key, categories);
+                      final color = _getColor(cat?.colorHex);
+                      final pct = (entry.value / totalBulanIni) * 100;
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 10,
+                              height: 10,
+                              decoration: BoxDecoration(
+                                color: color,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                cat?.name ?? 'Lainnya',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: Color(0xFF334155),
+                                ),
+                              ),
+                            ),
+                            Text(
+                              '${pct.toStringAsFixed(0)}%',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                                color: Color(0xFF0F172A),
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    }).toList(),
+                  ),
                 ),
               ],
             ),
-          ),
         ],
       ),
     );
@@ -428,7 +742,10 @@ class _BerandaScreenState extends State<BerandaScreen> {
             ),
             trailing: Text(
               '-${_formatRupiah(expense.amount)}',
-              style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.black),
+              style: const TextStyle(
+                fontWeight: FontWeight.bold,
+                color: Colors.black,
+              ),
             ),
           ),
         );
