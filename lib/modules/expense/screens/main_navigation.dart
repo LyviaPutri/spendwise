@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:spendwise/ui/budgets/view_models/budget_viewmodel.dart';
+import 'package:spendwise/ui/budgets/widgets/budget_screen.dart';
 import 'beranda_screen.dart';
 import 'expense_list_screen.dart';
 import 'add_expense_screen.dart';
@@ -31,11 +34,13 @@ class _MainNavigationState extends State<MainNavigation> {
         },
       ),
       ExpenseListScreen(key: riwayatKey),
-      const Center(
-        child: Text(
-          'Halaman Anggaran\n(Tempat kerja Nasywa besok)',
-          textAlign: TextAlign.center,
-        ),
+      // <-- BAGIAN INI YANG MENGGANTIKAN 'Halaman Anggaran (Tempat kerja Nasywa besok)'
+      BudgetScreen(
+        onLihatPengeluaran: () {
+          setState(() {
+            _selectedIndex = 1;
+          });
+        },
       ),
       const Center(
         child: Text(
@@ -98,6 +103,9 @@ class _MainNavigationState extends State<MainNavigation> {
           ? FloatingActionButton(
               backgroundColor: const Color(0xFF2563EB),
               onPressed: () async {
+                final BudgetViewModel budgetViewModel =
+                    context.read<BudgetViewModel>();
+
                 final result = await Navigator.push<bool>(
                   context,
                   MaterialPageRoute<bool>(
@@ -115,6 +123,8 @@ class _MainNavigationState extends State<MainNavigation> {
 
                 if (result == true) {
                   _showCenterSuccessOverlay(context);
+                  // <-- HITUNG ULANG ANGGARAN OTOMATIS SETELAH TRANSAKSI BARU
+                  await budgetViewModel.recalculateAfterExpenseChange();
                 }
               },
               child: const Icon(Icons.add, color: Colors.white),
