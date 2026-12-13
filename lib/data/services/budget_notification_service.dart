@@ -36,7 +36,7 @@ class BudgetNotificationService {
     _isInitialized = true;
 
     const AndroidInitializationSettings androidSettings =
-        AndroidInitializationSettings('@mipmap/ic_launcher');
+        AndroidInitializationSettings('@drawable/ic_stat_spendwise');
     const DarwinInitializationSettings iosSettings =
         DarwinInitializationSettings();
     const InitializationSettings initSettings = InitializationSettings(

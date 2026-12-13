@@ -41,7 +41,7 @@ class FcmService {
     if (_localInitialized) return;
 
     const androidSettings =
-        AndroidInitializationSettings('@mipmap/ic_launcher');
+        AndroidInitializationSettings('@drawable/ic_stat_spendwise');
     const initSettings = InitializationSettings(android: androidSettings);
 
     await _localNotifications.initialize(
