@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:spendwise/modules/profile/screens/profile_screen.dart';
+import 'package:spendwise/ui/budgets/view_models/budget_viewmodel.dart';
+import 'package:spendwise/ui/budgets/widgets/budget_screen.dart';
+import 'add_expense_screen.dart';
 import 'beranda_screen.dart';
 import 'expense_list_screen.dart';
-import 'add_expense_screen.dart';
-import 'package:spendwise/modules/profile/screens/profile_screen.dart';
 
 class MainNavigation extends StatefulWidget {
   const MainNavigation({super.key});
@@ -32,11 +35,12 @@ class _MainNavigationState extends State<MainNavigation> {
         },
       ),
       ExpenseListScreen(key: riwayatKey),
-      const Center(
-        child: Text(
-          'Halaman Anggaran\n(Tempat kerja Nasywa)',
-          textAlign: TextAlign.center,
-        ),
+      BudgetScreen(
+        onLihatPengeluaran: () {
+          setState(() {
+            _selectedIndex = 1;
+          });
+        },
       ),
       const ProfileScreen(),
     ];
@@ -109,6 +113,11 @@ class _MainNavigationState extends State<MainNavigation> {
                   );
                 });
 
+                await context
+                    .read<BudgetViewModel>()
+                    .recalculateAfterExpenseChange();
+                if (!context.mounted) return;
+
                 if (result == true) {
                   _showCenterSuccessOverlay(context);
                 }
@@ -126,6 +135,9 @@ class _MainNavigationState extends State<MainNavigation> {
           setState(() {
             _selectedIndex = index;
           });
+          if (index == 2) {
+            context.read<BudgetViewModel>().recalculateAfterExpenseChange();
+          }
         },
         items: const [
           BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Beranda'),
