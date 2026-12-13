@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:spendwise/modules/expense/screens/add_expense_screen.dart';
 import 'package:spendwise/modules/expense/screens/main_navigation.dart';
 import 'package:spendwise/services/notification_handler.dart';
 import 'package:spendwise/ui/receipts/widgets/receipt_gallery_screen.dart';
@@ -23,6 +24,9 @@ class _SpendWiseAppState extends State<SpendWiseApp> {
   void initState() {
     super.initState();
     NotificationHandler.startListening();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      fcmService.checkAndTriggerDailyReminder();
+    });
   }
 
   @override
@@ -49,12 +53,8 @@ class _SpendWiseAppState extends State<SpendWiseApp> {
               settings: settings,
             );
           case SpendWiseApp.detailRoute:
-            final args = settings.arguments as Map<String, dynamic>?;
             return MaterialPageRoute<void>(
-              builder: (_) => _NotificationDetailScreen(
-                type: args?['type']?.toString() ?? '-',
-                itemId: args?['itemId']?.toString() ?? '-',
-              ),
+              builder: (_) => const AddExpenseScreen(),
               settings: settings,
             );
           default:
@@ -72,38 +72,6 @@ class _SpendWiseAppState extends State<SpendWiseApp> {
           settings: settings,
         );
       },
-    );
-  }
-}
-
-class _NotificationDetailScreen extends StatelessWidget {
-  const _NotificationDetailScreen({
-    required this.type,
-    required this.itemId,
-  });
-
-  final String type;
-  final String itemId;
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Detail Notifikasi')),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text('Tipe: $type',
-                  style: Theme.of(context).textTheme.titleMedium),
-              const SizedBox(height: 8),
-              Text('Item ID: $itemId',
-                  style: Theme.of(context).textTheme.headlineSmall),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }

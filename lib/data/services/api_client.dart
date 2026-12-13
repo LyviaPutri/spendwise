@@ -61,4 +61,38 @@ class ApiClient {
       client.close();
     }
   }
+
+  Future<bool> shouldSendDailyReminder() async {
+    final client = http.Client();
+    try {
+      final response = await client
+          .get(Uri.parse('$baseUrl/check_daily_reminder.php'))
+          .timeout(timeout);
+
+      if (response.statusCode == 200) {
+        final decoded = jsonDecode(response.body);
+        if (decoded is Map<String, dynamic>) {
+          final value = decoded['should_send_reminder'];
+          if (value is bool) return value;
+          if (value is int) return value == 1;
+          if (value is String) {
+            return value.toLowerCase() == 'true' || value == '1';
+          }
+        }
+      }
+      return false;
+    } catch (e, stackTrace) {
+      if (kDebugMode) {
+        developer.log(
+          'Gagal cek pengingat harian ke server: $e',
+          name: 'ApiClient',
+          error: e,
+          stackTrace: stackTrace,
+        );
+      }
+      return false;
+    } finally {
+      client.close();
+    }
+  }
 }
