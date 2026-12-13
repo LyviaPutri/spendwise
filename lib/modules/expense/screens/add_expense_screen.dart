@@ -132,6 +132,18 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
     );
   }
 
+    Future<void> _openScan() async {
+    final navigator = Navigator.of(context);
+    final source = await showReceiptSourceSheet(context);
+    if (source == null || !mounted) return;
+    final saved = await navigator.push<bool>(
+      MaterialPageRoute(
+        builder: (_) => ReceiptScanScreen(source: source),
+      ),
+    );
+    if (saved == true && mounted) navigator.pop(true);
+  }
+
   Future<void> _deleteSavedReceipt(Receipt r) async {
     final ok = await showDialog<bool>(
       context: context,
@@ -454,6 +466,15 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
         ),
         centerTitle: false,
         actions: [
+                    if (!isEditMode && widget.receiptImagePath == null)
+            IconButton(
+              tooltip: 'Scan Struk',
+              icon: const Icon(
+                Icons.camera_alt_outlined,
+                color: Color(0xFF2563EB),
+              ),
+              onPressed: _openScan,
+            ),
           if (isEditMode && _readOnly)
             TextButton(
               onPressed: () => setState(() => _readOnly = false),
@@ -1074,49 +1095,6 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
                   ],
                 ],
                 const SizedBox(height: 24),
-                if (!isEditMode && widget.receiptImagePath == null) ...[
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 48,
-                    child: OutlinedButton.icon(
-                      onPressed: () async {
-                        final navigator = Navigator.of(context);
-                        final source = await showReceiptSourceSheet(context);
-                        if (source == null || !mounted) return;
-                        final saved = await navigator.push<bool>(
-                          MaterialPageRoute(
-                            builder: (_) => ReceiptScanScreen(source: source),
-                          ),
-                        );
-                        if (saved == true && mounted) navigator.pop(true);
-                      },
-                      icon: const Icon(
-                        Icons.camera_alt_outlined,
-                        color: Color(0xFF2563EB),
-                        size: 18,
-                      ),
-                      label: const Text(
-                        'Scan Struk',
-                        style: TextStyle(
-                          fontFamily: 'Inter',
-                          fontWeight: FontWeight.w600,
-                          fontSize: 14,
-                          color: Color(0xFF2563EB),
-                        ),
-                      ),
-                      style: OutlinedButton.styleFrom(
-                        side: const BorderSide(
-                          color: Color(0xFFE2E8F0),
-                          width: 1.5,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
               ],
             ),
           );
