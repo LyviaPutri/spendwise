@@ -9,9 +9,10 @@ import 'receipt_edit_screen.dart';
 import '../../../data/repositories/receipt_repository.dart';
 import '../../../data/services/receipt_file_service.dart';
 import '../../../data/services/receipt_validator.dart';
+import '../../../data/services/receipt_notification_service.dart';
 
 class ExpenseDetailScreen extends StatefulWidget {
-  final Expense expense; // DATA MASUK: transaksi yang dilihat
+  final Expense expense; 
   const ExpenseDetailScreen({super.key, required this.expense});
 
   @override
@@ -21,7 +22,6 @@ class ExpenseDetailScreen extends StatefulWidget {
 class _ExpenseDetailScreenState extends State<ExpenseDetailScreen> {
   static const int _maxReceipts = 3;
 
-  // STATE: daftar lampiran struk milik transaksi ini
   final List<Receipt> _receipts = [];
   final ImagePicker _picker = ImagePicker();
   final ReceiptRepository _repo = ReceiptRepository();
@@ -32,7 +32,6 @@ class _ExpenseDetailScreenState extends State<ExpenseDetailScreen> {
     _loadReceipts();
   }
 
-  // Baca semua struk milik transaksi ini dari database
   Future<void> _loadReceipts() async {
     final data = await _repo.getByExpense(widget.expense.id);
     if (!mounted) return;
@@ -52,7 +51,6 @@ class _ExpenseDetailScreenState extends State<ExpenseDetailScreen> {
     );
   }
 
-  // Sisa kuota = batas - yang sudah terlampir. Kalau penuh, tampilkan pesan.
   int _remainingQuota() {
     final int remaining = _maxReceipts - _receipts.length;
     if (remaining <= 0) {
@@ -62,14 +60,10 @@ class _ExpenseDetailScreenState extends State<ExpenseDetailScreen> {
     return remaining;
   }
 
-  // EVENT: tombol "Lampirkan Struk" (ambil dari galeri)
   Future<void> _attachFromGallery() async {
-    // VALIDASI 1: kuota sudah penuh
     final int remaining = _remainingQuota();
     if (remaining <= 0) return;
 
-    // Pilih beberapa foto sekaligus, maksimal sebanyak sisa kuota
-    // (limit minimal 2 di image_picker, jadi sisa 1 pakai pickImage)
     List<XFile> picked;
     if (remaining == 1) {
       final single = await _picker.pickImage(source: ImageSource.gallery);
@@ -81,14 +75,10 @@ class _ExpenseDetailScreenState extends State<ExpenseDetailScreen> {
 
     await _processPicked(picked, remaining);
   }
-
-  // EVENT: tombol "Ambil Foto" (buka kamera, satu foto per jepretan)
   Future<void> _attachFromCamera() async {
-    // VALIDASI 1: kuota sudah penuh
     final int remaining = _remainingQuota();
     if (remaining <= 0) return;
 
-    // maxWidth + imageQuality: kecilkan foto kamera supaya tidak lewat 5 MB
     final photo = await _picker.pickImage(
       source: ImageSource.camera,
       maxWidth: 1600,
@@ -99,21 +89,17 @@ class _ExpenseDetailScreenState extends State<ExpenseDetailScreen> {
     await _processPicked(photo == null ? [] : [photo], remaining);
   }
 
-  // Alur bersama (galeri dan kamera): validasi -> Review Screen -> simpan
-  Future<void> _processPicked(List<XFile> picked, int remaining) async {
-    // VALIDASI 2: user batal memilih foto
+    Future<void> _processPicked(List<XFile> picked, int remaining) async {
     if (picked.isEmpty) {
       _showMessage('Tidak ada foto dipilih');
       return;
     }
 
-    // VALIDASI 3: jaga-jaga kalau galeri melebihi sisa kuota
     if (picked.length > remaining) {
       picked = picked.sublist(0, remaining);
       _showMessage('Hanya $remaining foto yang diambil (sisa kuota)');
     }
 
-    // VALIDASI 4 + 5: format JPG/PNG dan ukuran maks 5 MB (diurus ReceiptValidator)
     final validation = await ReceiptValidator.filterValid(picked);
     if (!mounted) return;
 
@@ -123,10 +109,8 @@ class _ExpenseDetailScreenState extends State<ExpenseDetailScreen> {
           isError: true);
     }
     final validPaths = validation.validPaths;
-    if (validPaths.isEmpty) return; // semua ditolak, tetap di Detail
+    if (validPaths.isEmpty) return;
 
-    // NAVIGATION: kirim daftar imagePath + expense ke Review Screen,
-    // lalu tunggu daftar Receipt yang dikembalikan lewat pop
     final result = await Navigator.push<List<Receipt>>(
       context,
       MaterialPageRoute(
@@ -138,10 +122,8 @@ class _ExpenseDetailScreenState extends State<ExpenseDetailScreen> {
     );
 
     if (!mounted) return;
-    // RESULT: simpan semua Receipt yang dikembalikan
     if (result != null && result.isNotEmpty) {
       for (final r in result) {
-        // Salin foto ke folder aplikasi, lalu simpan path BARU ke database
         final savedPath = await ReceiptFileService.copyToAppDir(r.imagePath);
         final receiptToSave = Receipt(
           expenseId: r.expenseId,
@@ -152,13 +134,17 @@ class _ExpenseDetailScreenState extends State<ExpenseDetailScreen> {
         );
                 await _repo.addReceipt(receiptToSave);
       }
-      await _loadReceipts(); // baca ulang dari database
+            await _loadReceipts();
+      await ReceiptNotificationService.instance.showReceiptSaved(
+        receiptCount: result.length,
+        expenseId: widget.expense.id,
+        merchantName: widget.expense.merchant,
+      );
       if (!mounted) return;
       _showMessage('${result.length} struk berhasil dilampirkan!');
     }
   }
 
-  // EVENT: tombol Edit pada kartu struk, buka layar Edit
   Future<void> _editReceipt(Receipt r) async {
     final saved = await Navigator.push<bool>(
       context,
@@ -166,7 +152,7 @@ class _ExpenseDetailScreenState extends State<ExpenseDetailScreen> {
     );
     if (!mounted) return;
     if (saved == true) {
-      await _loadReceipts(); // baca ulang dari database
+      await _loadReceipts(); 
       if (!mounted) return;
       _showMessage('Struk berhasil diperbarui');
     }
@@ -205,7 +191,7 @@ class _ExpenseDetailScreenState extends State<ExpenseDetailScreen> {
                     builder: (_) => const ReceiptGalleryScreen()),
               );
               if (!mounted) return;
-              _loadReceipts(); // baca ulang, siapa tahu ada yang diubah/dihapus di galeri
+              _loadReceipts(); 
             },
           ),
         ],
@@ -213,7 +199,6 @@ class _ExpenseDetailScreenState extends State<ExpenseDetailScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          // INFO LENGKAP TRANSAKSI
           Card(
             child: Padding(
               padding: const EdgeInsets.all(16),
@@ -238,7 +223,6 @@ class _ExpenseDetailScreenState extends State<ExpenseDetailScreen> {
           ),
           const SizedBox(height: 16),
 
-          // TOMBOL LAMPIRKAN (galeri) + AMBIL FOTO (kamera)
           Row(
             children: [
               Expanded(
@@ -260,7 +244,6 @@ class _ExpenseDetailScreenState extends State<ExpenseDetailScreen> {
           ),
           const SizedBox(height: 16),
 
-          // DAFTAR LAMPIRAN
           Text('Bukti Struk (${_receipts.length}/$_maxReceipts)',
               style: const TextStyle(fontWeight: FontWeight.bold)),
           const SizedBox(height: 8),
