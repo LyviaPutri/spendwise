@@ -67,6 +67,39 @@ class _BudgetFormSheetState extends State<BudgetFormSheet> {
     2000000,
   ];
 
+  static final List<CategoryModel> _fallbackCategories = <CategoryModel>[
+    CategoryModel(
+      id: 1,
+      name: 'Makanan',
+      iconName: 'restaurant',
+      colorHex: '#F59E0B',
+    ),
+    CategoryModel(
+      id: 2,
+      name: 'Transport',
+      iconName: 'directions_car',
+      colorHex: '#2196F3',
+    ),
+    CategoryModel(
+      id: 3,
+      name: 'Belanja',
+      iconName: 'shopping_bag',
+      colorHex: '#4CAF50',
+    ),
+    CategoryModel(
+      id: 4,
+      name: 'Hiburan',
+      iconName: 'confirmation_number',
+      colorHex: '#9C27B0',
+    ),
+    CategoryModel(
+      id: 5,
+      name: 'Lainnya',
+      iconName: 'grid_view_rounded',
+      colorHex: '#64748B',
+    ),
+  ];
+
   @override
   void initState() {
     super.initState();
@@ -91,8 +124,16 @@ class _BudgetFormSheetState extends State<BudgetFormSheet> {
 
   Future<void> _loadCategories() async {
     try {
+      DbHelper dbHelper;
+      try {
+        dbHelper = context.read<DbHelper>();
+      } catch (_) {
+        dbHelper = DbHelper.instance;
+      }
+
+      final List<CategoryModel> fetched = await dbHelper.getCategories();
       final List<CategoryModel> loaded =
-          await context.read<DbHelper>().getCategories();
+          fetched.isNotEmpty ? fetched : _fallbackCategories;
       if (!mounted) return;
 
       int? defaultCategoryId = _selectedCategoryId;
@@ -119,7 +160,14 @@ class _BudgetFormSheetState extends State<BudgetFormSheet> {
         );
       }
       if (!mounted) return;
+      final List<CategoryModel> loaded = _fallbackCategories;
+      final CategoryModel preferred = loaded.firstWhere(
+        (c) => c.id != null && !widget.existingCategoryIds.contains(c.id),
+        orElse: () => loaded.first,
+      );
       setState(() {
+        _categories = loaded;
+        _selectedCategoryId = _selectedCategoryId ?? preferred.id;
         _isLoadingCategories = false;
       });
     }
@@ -328,6 +376,7 @@ class _BudgetFormSheetState extends State<BudgetFormSheet> {
                     else
                       DropdownButtonFormField<int>(
                         initialValue: _selectedCategoryId,
+                        hint: const Text('Pilih kategori pengeluaran'),
                         decoration: InputDecoration(
                           filled: true,
                           fillColor: BudgetDesignTokens.heatmapGrey,
