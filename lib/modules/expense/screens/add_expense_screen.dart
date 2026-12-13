@@ -6,9 +6,10 @@ import 'package:spendwise/domain/models/category_model.dart';
 import 'package:spendwise/domain/models/expense_model.dart';
 import '../../../presentation/viewmodels/transaction_viewmodel.dart';
 import 'package:spendwise/ui/receipts/widgets/receipt_scan_screen.dart';
+import 'package:spendwise/ui/receipts/widgets/receipt_source_sheet.dart';
 
 class AddExpenseScreen extends StatefulWidget {
-  final int? expenseId; // Kunci penanda Mode Edit
+  final int? expenseId; 
   final double? initialAmount;
   final String? initialMerchant;
   final String? initialNotes;
@@ -633,18 +634,20 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
                           ),
                   ),
                 ),
-                if (!isEditMode) ...[
+                if (!isEditMode && widget.receiptImagePath == null) ...[
                   const SizedBox(height: 12),
                   SizedBox(
                     width: double.infinity,
                     height: 48,
                     child: OutlinedButton.icon(
                       onPressed: () async {
-                        final saved = await Navigator.push<bool>(
-                          context,
-                          MaterialPageRoute(builder: (_) => const ReceiptScanScreen()),
+                        final navigator = Navigator.of(context);
+                        final source = await showReceiptSourceSheet(context);
+                        if (source == null || !mounted) return; 
+                        final saved = await navigator.push<bool>(
+                          MaterialPageRoute(builder: (_) => ReceiptScanScreen(source: source)),
                         );
-                        if (saved == true && mounted) Navigator.pop(context, true);
+                        if (saved == true && mounted) navigator.pop(true);
                       },
                       icon: const Icon(
                         Icons.camera_alt_outlined,
