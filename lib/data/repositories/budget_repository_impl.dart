@@ -1,24 +1,24 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:developer' as developer;
 import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
+import 'package:spendwise/config/app_config.dart';
 import 'package:spendwise/data/repositories/budget_repository.dart';
 import 'package:spendwise/data/services/db_helper.dart';
 import 'package:spendwise/domain/models/budget_limit_model.dart';
 
-typedef BudgetRemoteSyncCallback = Future<bool> Function(BudgetLimit budget);
-
+/// Implementasi Repository Batas Anggaran dengan arsitektur Offline-First
+/// (SQLite lokal sebagai sumber utama + sinkronisasi REST API PHP/MySQL).
 class BudgetRepositoryImpl implements BudgetRepository {
   final DbHelper _dbHelper;
-  final BudgetRemoteSyncCallback? _onSyncUpsertToServer;
-  final BudgetRemoteSyncCallback? _onSyncDeleteToServer;
+  final http.Client Function() _clientFactory;
 
   BudgetRepositoryImpl({
     DbHelper? dbHelper,
-    BudgetRemoteSyncCallback? onSyncUpsertToServer,
-    BudgetRemoteSyncCallback? onSyncDeleteToServer,
+    http.Client Function()? clientFactory,
   })  : _dbHelper = dbHelper ?? DbHelper.instance,
-        _onSyncUpsertToServer = onSyncUpsertToServer,
-        _onSyncDeleteToServer = onSyncDeleteToServer;
+        _clientFactory = clientFactory ?? http.Client.new;
 
   @override
   Future<BudgetLimitList> getBudgetsByPeriod(String periodMonthYear) {
@@ -42,157 +42,48 @@ class BudgetRepositoryImpl implements BudgetRepository {
   }
 
   @override
-  Future<int> saveBudget(BudgetLimit budgetLimit) async {
-    final String nowIso = DateTime.now().toIso8601String();
+  Future<int> saveBudget(BudgetLimit budget) async {
     final int localId = await _dbHelper.insertBudgetLimit(
-      budgetLimit,
+      budget,
       isSynced: false,
-      updatedAt: nowIso,
+      updatedAt: DateTime.now().toIso8601String(),
     );
-
-    if (localId > 0 && _onSyncUpsertToServer != null) {
-      final BudgetLimit savedModel = budgetLimit.copyWith(
-        id: localId,
-        isSynced: false,
-        updatedAt: nowIso,
-        isDeleted: false,
-      );
-      final bool synced = await _trySyncUpsert(savedModel);
-      if (synced) {
-        await _dbHelper.markBudgetLimitSynced(localId, updatedAt: nowIso);
-      }
-    } else if (localId > 0 && kDebugMode) {
-      developer.log(
-        'Batas anggaran tersimpan lokal (id=$localId), menunggu sinkronisasi server.',
-        name: 'BudgetRepositoryImpl',
-      );
-    }
-
+    await syncPendingBudgets();
     return localId;
   }
 
   @override
-  Future<bool> updateBudget(BudgetLimit budgetLimit) async {
-    final int? id = budgetLimit.id;
-    if (id == null || id <= 0) {
-      if (kDebugMode) {
-        developer.log(
-          'Gagal memperbarui batas anggaran: id tidak valid ($id).',
-          name: 'BudgetRepositoryImpl',
-        );
-      }
-      return false;
-    }
-
-    final String nowIso = DateTime.now().toIso8601String();
-    final int updatedRows = await _dbHelper.updateBudgetLimit(
-      budgetLimit,
+  Future<bool> updateBudget(BudgetLimit budget) async {
+    final int affected = await _dbHelper.updateBudgetLimit(
+      budget,
       isSynced: false,
-      updatedAt: nowIso,
+      updatedAt: DateTime.now().toIso8601String(),
     );
-    if (updatedRows <= 0) return false;
-
-    if (_onSyncUpsertToServer != null) {
-      final BudgetLimit updatedModel = budgetLimit.copyWith(
-        isSynced: false,
-        updatedAt: nowIso,
-      );
-      final bool synced = await _trySyncUpsert(updatedModel);
-      if (synced) {
-        await _dbHelper.markBudgetLimitSynced(id, updatedAt: nowIso);
-      }
+    if (affected > 0) {
+      await syncPendingBudgets();
+      return true;
     }
-
-    return true;
+    return false;
   }
 
   @override
   Future<bool> deleteBudget(int id) async {
-    if (id <= 0) return false;
-
-    final BudgetLimit? existing = await _dbHelper.getBudgetLimitById(id);
-    if (existing == null) return false;
-
-    final String nowIso = DateTime.now().toIso8601String();
-    final int affected = await _dbHelper.softDeleteBudgetLimit(
-      id,
-      updatedAt: nowIso,
-    );
-    if (affected <= 0) return false;
-
-    if (_onSyncDeleteToServer != null) {
-      final BudgetLimit deletedModel = existing.copyWith(
-        isDeleted: true,
-        isSynced: false,
-        updatedAt: nowIso,
-      );
-      final bool synced = await _trySyncDelete(deletedModel);
-      if (synced) {
-        await _dbHelper.hardDeleteBudgetLimit(id);
-      } else if (kDebugMode) {
-        developer.log(
-          'Batas anggaran id=$id ditandai is_deleted=1, menunggu sinkronisasi hapus server.',
-          name: 'BudgetRepositoryImpl',
-        );
-      }
+    final int affected = await _dbHelper.softDeleteBudgetLimit(id);
+    if (affected > 0) {
+      await syncPendingBudgets();
+      return true;
     }
-
-    return true;
+    return false;
   }
 
   @override
   Future<bool> markAlert80Sent(int id, {bool sent = true}) async {
-    if (id <= 0) return false;
-    final String nowIso = DateTime.now().toIso8601String();
-    final int affected = await _dbHelper.updateBudgetAlert80Sent(
-      id,
-      sent: sent,
-      updatedAt: nowIso,
-    );
+    final int affected =
+        await _dbHelper.updateBudgetAlert80Sent(id, sent: sent);
     return affected > 0;
   }
 
   @override
-  Future<int> syncPendingBudgets() async {
-    final BudgetLimitList pendingList =
-        await _dbHelper.getUnsyncedBudgetLimits();
-    if (pendingList.isEmpty) return 0;
-
-    int syncedCount = 0;
-    for (final budget in pendingList) {
-      final int? id = budget.id;
-      if (id == null || id <= 0) continue;
-
-      if (budget.isDeleted) {
-        if (_onSyncDeleteToServer == null) continue;
-        final bool deletedOnServer = await _trySyncDelete(budget);
-        if (deletedOnServer) {
-          await _dbHelper.hardDeleteBudgetLimit(id);
-          syncedCount++;
-        }
-      } else {
-        if (_onSyncUpsertToServer == null) continue;
-        final bool upsertedOnServer = await _trySyncUpsert(budget);
-        if (upsertedOnServer) {
-          await _dbHelper.markBudgetLimitSynced(
-            id,
-            updatedAt: DateTime.now().toIso8601String(),
-          );
-          syncedCount++;
-        }
-      }
-    }
-
-    if (syncedCount > 0 && kDebugMode) {
-      developer.log(
-        'Berhasil menyinkronkan $syncedCount perubahan batas anggaran tertunda.',
-        name: 'BudgetRepositoryImpl',
-      );
-    }
-
-    return syncedCount;
-  }
-
   Future<CategorySpentMap> getMonthlySpentByCategory(String periodMonthYear) {
     return _dbHelper.getMonthlySpentByCategory(periodMonthYear);
   }
@@ -201,39 +92,84 @@ class BudgetRepositoryImpl implements BudgetRepository {
     return _dbHelper.getExpensesByPeriod(periodMonthYear);
   }
 
-  Future<bool> _trySyncUpsert(BudgetLimit budget) async {
-    final callback = _onSyncUpsertToServer;
-    if (callback == null) return false;
-    try {
-      return await callback(budget);
-    } catch (e, stackTrace) {
-      if (kDebugMode) {
-        developer.log(
-          'Gagal sinkronisasi upsert budget_limits (id=${budget.id}): $e',
-          name: 'BudgetRepositoryImpl',
-          error: e,
-          stackTrace: stackTrace,
-        );
-      }
-      return false;
-    }
+  @override
+  Future<BudgetLimitList> getUnsyncedBudgets() {
+    return _dbHelper.getUnsyncedBudgetLimits();
   }
 
-  Future<bool> _trySyncDelete(BudgetLimit budget) async {
-    final callback = _onSyncDeleteToServer;
-    if (callback == null) return false;
+  /// Sinkronisasi seluruh data batas anggaran yang tertunda (`is_synced = 0`)
+  /// ke backend REST API PHP + MySQL (FR-23).
+  @override
+  Future<void> syncPendingBudgets() async {
+    final BudgetLimitList pendingList = await getUnsyncedBudgets();
+    if (pendingList.isEmpty) return;
+
+    final Uri endpoint = Uri.parse('${AppConfig.apiBaseUrl}/budgets/sync.php');
+    final http.Client client = _clientFactory();
+
     try {
-      return await callback(budget);
+      for (final BudgetLimit item in pendingList) {
+        final int? localId = item.id;
+        if (localId == null) continue;
+
+        final String action = item.isDeleted ? 'delete' : 'upsert';
+        final Map<String, dynamic> requestBody = <String, dynamic>{
+          'action': action,
+          'local_id': localId,
+          'category_id': item.categoryId,
+          'monthly_limit': item.monthlyLimit,
+          'period_month_year': item.periodMonthYear,
+          'alert_80_sent': item.alert80Sent ? 1 : 0,
+          'updated_at': item.updatedAt ?? DateTime.now().toIso8601String(),
+        };
+
+        final http.Response response = await client
+            .post(
+              endpoint,
+              headers: const <String, String>{
+                'Content-Type': 'application/json; charset=UTF-8',
+                'Accept': 'application/json',
+              },
+              body: json.encode(requestBody),
+            )
+            .timeout(AppConfig.requestTimeout);
+
+        // Selalu periksa statusCode sebelum json.decode
+        if (response.statusCode == 200 || response.statusCode == 201) {
+          final dynamic decoded = json.decode(response.body);
+          final bool isSuccess =
+              decoded is Map<String, dynamic> && decoded['success'] == true;
+
+          if (isSuccess) {
+            if (item.isDeleted) {
+              // Hapus permanen di SQLite setelah server sukses menghapus
+              await _dbHelper.hardDeleteBudgetLimit(localId);
+            } else {
+              // Tandai sudah tersinkronisasi (`is_synced = 1`)
+              await _dbHelper.markBudgetLimitSynced(localId);
+            }
+          }
+        } else {
+          if (kDebugMode) {
+            developer.log(
+              'Server merespons status ${response.statusCode} untuk budget local_id=$localId',
+              name: 'BudgetRepositoryImpl',
+            );
+          }
+        }
+      }
     } catch (e, stackTrace) {
       if (kDebugMode) {
         developer.log(
-          'Gagal sinkronisasi delete budget_limits (id=${budget.id}): $e',
+          'Sinkronisasi anggaran ke server tertunda (offline / timeout): $e',
           name: 'BudgetRepositoryImpl',
           error: e,
           stackTrace: stackTrace,
         );
       }
-      return false;
+    } finally {
+      // Selalu tutup http.Client di blok finally
+      client.close();
     }
   }
 }

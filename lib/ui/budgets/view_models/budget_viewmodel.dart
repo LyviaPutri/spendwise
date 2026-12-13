@@ -9,6 +9,7 @@ import 'package:spendwise/domain/models/budget_summary_model.dart';
 import 'package:spendwise/domain/models/category_model.dart';
 import 'package:spendwise/domain/models/expense_model.dart';
 import 'package:spendwise/domain/use_cases/calculate_budget_usage_use_case.dart';
+import 'package:spendwise/data/services/budget_notification_service.dart';
 
 /// 4 status standar layar pemuat data SpendWise.
 enum BudgetUiState {
@@ -391,6 +392,16 @@ class BudgetViewModel extends ChangeNotifier {
       _activeAlerts = currentAlerts;
       if (newlyTriggeredAlerts.isNotEmpty) {
         _pendingModalAlerts = newlyTriggeredAlerts;
+      }
+
+      if (newlyTriggeredAlerts.isNotEmpty) {
+       _pendingModalAlerts = newlyTriggeredAlerts;
+          for (final BudgetThresholdAlert alert in newlyTriggeredAlerts) {
+            unawaited(
+              BudgetNotificationService.instance
+                  .showBudgetThresholdNotification(alert),
+            );
+          }
       }
 
       _errorMessage = null;

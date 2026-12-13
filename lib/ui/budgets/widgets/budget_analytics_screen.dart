@@ -79,24 +79,23 @@ class _BudgetAnalyticsScreenState extends State<BudgetAnalyticsScreen> {
               ),
             ),
             actions: [
-              if (widget.onOpenExportPdf != null)
-                IconButton(
-                  tooltip: 'Ekspor Laporan PDF',
-                  icon: const Icon(
-                    Icons.picture_as_pdf_outlined,
-                    color: Color(0xFF0F172A),
-                  ),
-                  onPressed: widget.onOpenExportPdf ??
-                      () {
-                        Navigator.of(context).push<void>(
-                          MaterialPageRoute<void>(
-                            builder: (_) => BudgetExportPdfScreen(
-                              onLihatPengeluaran: widget.onLihatPengeluaran,
-                            ),
-                          ),
-                        );
-                      },
+              IconButton(
+                tooltip: 'Ekspor Laporan PDF',
+                icon: const Icon(
+                  Icons.picture_as_pdf_outlined,
+                  color: Color(0xFF0F172A),
                 ),
+                onPressed: widget.onOpenExportPdf ??
+                    () {
+                      Navigator.of(context).push<void>(
+                        MaterialPageRoute<void>(
+                          builder: (_) => BudgetExportPdfScreen(
+                            onLihatPengeluaran: widget.onLihatPengeluaran,
+                          ),
+                        ),
+                      );
+                    },
+              ),
               _AnalyticsNotificationBell(
                 alertCount: viewModel.activeAlerts.length,
                 onPressed: () {

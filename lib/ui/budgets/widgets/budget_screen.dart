@@ -172,46 +172,46 @@ class _BudgetScreenState extends State<BudgetScreen> {
               ),
             ),
             actions: [
-              if (widget.onOpenAnalytics != null)
-                IconButton(
-                  tooltip: 'Visual Analitik',
-                  icon: const Icon(
-                    Icons.pie_chart_outline_rounded,
-                    color: Color(0xFF0F172A),
-                  ),
-                  onPressed: widget.onOpenAnalytics ??
-                      () {
-                        Navigator.of(context).push<void>(
-                          MaterialPageRoute<void>(
-                            builder: (_) => BudgetAnalyticsScreen(
-                              onLihatPengeluaran: widget.onLihatPengeluaran,
-                            ),
-                          ),
-                        );
-                      },
-                  ),
-              _NotificationBellButton(
-                alertCount: viewModel.activeAlerts.length,
-                onPressed: () {
-                  if (viewModel.activeAlerts.isEmpty) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text(
-                          'Semua anggaran periode ini masih dalam batas aman (< 80%).',
-                        ),
-                      ),
-                    );
-                    return;
-                  }
-                  BudgetWarningModal.show(
-                    context,
-                    alerts: viewModel.activeAlerts,
-                    onLihatPengeluaran: widget.onLihatPengeluaran,
-                  );
-                },
-              ),
-              const SizedBox(width: 8),
-            ],
+           IconButton(
+             tooltip: 'Visual Analitik & Laporan PDF',
+             icon: const Icon(
+               Icons.bar_chart_rounded,
+               color: Color(0xFF0F172A),
+             ),
+             onPressed: widget.onOpenAnalytics ??
+                 () {
+                   Navigator.of(context).push<void>(
+                     MaterialPageRoute<void>(
+                       builder: (_) => BudgetAnalyticsScreen(
+                         onLihatPengeluaran: widget.onLihatPengeluaran,
+                       ),
+                     ),
+                   );
+                 },
+           ),
+           _NotificationBellButton(
+             alertCount: viewModel.activeAlerts.length,
+             onPressed: () {
+               if (viewModel.activeAlerts.isEmpty) {
+                 ScaffoldMessenger.of(context).showSnackBar(
+                   const SnackBar(
+                     content: Text(
+                       'Semua anggaran periode ini masih dalam batas aman (< 80%).',
+                     ),
+                   ),
+                 );
+                 return;
+               }
+               BudgetWarningModal.show(
+                 context,
+                 alerts: viewModel.activeAlerts,
+                 onLihatPengeluaran: widget.onLihatPengeluaran,
+               );
+             },
+           ),
+           const SizedBox(width: 8),
+         ],
+  
           ),
           body: SafeArea(
             child: Column(
@@ -396,7 +396,7 @@ class _BudgetScreenState extends State<BudgetScreen> {
           color: BudgetDesignTokens.brandBlue,
           onRefresh: () => viewModel.loadBudgets(showLoading: false),
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 112),
             children: [
               // Kartu Ringkasan Utama Bulanan (rounded-2xl)
               _MonthlySummaryCard(viewModel: viewModel),
