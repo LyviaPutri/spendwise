@@ -31,26 +31,14 @@ class TransactionViewModel extends ChangeNotifier {
 
   bool _isSubmitting = false;
   bool get isSubmitting => _isSubmitting;
+  bool _disposed = false;
 
-  Future<void> loadInitialData() async {
+    Future<void> loadInitialData() async {
     _state = TransactionUiState.loading;
     _errorMessage = null;
     notifyListeners();
 
     try {
-      try {
-        await _repository.syncPendingExpenses();
-      } catch (syncError, syncStackTrace) {
-        if (kDebugMode) {
-          developer.log(
-            'Sinkronisasi pengeluaran tertunda gagal/offline: $syncError',
-            name: 'TransactionViewModel',
-            error: syncError,
-            stackTrace: syncStackTrace,
-          );
-        }
-      }
-
       final results = await Future.wait([
         _repository.getCategories(),
         _repository.getExpenses(),
@@ -74,20 +62,54 @@ class TransactionViewModel extends ChangeNotifier {
     }
 
     notifyListeners();
+    _syncInBackground();
   }
 
-  Future<bool> addExpense(ExpenseModel expense) async {
-    _isSubmitting = true;
-    _errorMessage = null;
-    notifyListeners();
-
+  Future<void> _syncInBackground() async {
     try {
-      final saved = await _repository.saveExpense(expense);
-      if (!saved) {
+      final count = await _repository.syncPendingExpenses();
+      if (count > 0 && !_disposed) {
+        _expenses = await _repository.getExpenses();
+        _state = _expenses.isEmpty
+            ? TransactionUiState.empty
+            : TransactionUiState.data;
+        if (!_disposed) notifyListeners();
+      }
+    } catch (e, stackTrace) {
+      if (kDebugMode) {
+        developer.log(
+          'Sinkronisasi latar belakang gagal: $e',
+          name: 'TransactionViewModel',
+          error: e,
+          stackTrace: stackTrace,
+        );
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+
+    Future<bool> addExpense(ExpenseModel expense) async {
+    final id = await addExpenseWithId(expense);
+    return id != null;
+  }
+
+    Future<int?> addExpenseWithId(ExpenseModel expense) async {
+      _isSubmitting = true;
+      _errorMessage = null;
+      notifyListeners();
+
+      try {
+      final id = await _repository.saveExpenseWithId(expense);
+      if (id == null) {
         _errorMessage = 'Pengeluaran gagal disimpan ke database lokal.';
         _isSubmitting = false;
         notifyListeners();
-        return false;
+        return null;
       }
 
       _expenses = await _repository.getExpenses();
@@ -96,7 +118,7 @@ class TransactionViewModel extends ChangeNotifier {
           : TransactionUiState.data;
       _isSubmitting = false;
       notifyListeners();
-      return true;
+      return id;
     } catch (e, stackTrace) {
       if (kDebugMode) {
         developer.log(
@@ -109,7 +131,7 @@ class TransactionViewModel extends ChangeNotifier {
       _errorMessage = 'Terjadi kesalahan saat menyimpan pengeluaran.';
       _isSubmitting = false;
       notifyListeners();
-      return false;
+      return null;
     }
   }
 

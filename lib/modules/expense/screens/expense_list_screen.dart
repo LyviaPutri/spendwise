@@ -4,6 +4,7 @@ import 'package:spendwise/domain/models/category_model.dart';
 import 'package:spendwise/domain/models/expense_model.dart';
 import '../../../presentation/viewmodels/transaction_viewmodel.dart';
 import 'add_expense_screen.dart';
+import 'package:spendwise/data/repositories/receipt_repository.dart';
 
 class ExpenseListScreen extends StatefulWidget {
   final TransactionViewModel? viewModel;
@@ -20,13 +21,13 @@ class ExpenseListScreen extends StatefulWidget {
 class _ExpenseListScreenState extends State<ExpenseListScreen> {
   late final TransactionViewModel _viewModel;
   late final bool _ownsViewModel;
+  final ReceiptRepository _receiptRepo = ReceiptRepository();
+  Map<int?, int> _receiptCounts = {};
 
-  // Search Features
   bool _isSearching = false;
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
 
-  // Filter Categories
   String _selectedFilter = 'Semua';
   final List<String> _filters = [
     'Semua',
@@ -47,21 +48,36 @@ class _ExpenseListScreenState extends State<ExpenseListScreen> {
   ];
 
   @override
-  void initState() {
-    super.initState();
-    _ownsViewModel = widget.viewModel == null;
-    _viewModel = widget.viewModel ?? TransactionViewModel();
-    _viewModel.loadInitialData();
-  }
+void initState() {
+  super.initState();
+  _ownsViewModel = widget.viewModel == null;
+  _viewModel = widget.viewModel ?? TransactionViewModel();
+  _viewModel.loadInitialData();
+  _viewModel.addListener(_loadReceiptCounts);
+  _loadReceiptCounts();
+}
 
-  @override
-  void dispose() {
-    _searchController.dispose();
-    if (_ownsViewModel) {
-      _viewModel.dispose();
-    }
-    super.dispose();
+@override
+void dispose() {
+  _viewModel.removeListener(_loadReceiptCounts);
+  _searchController.dispose();
+  if (_ownsViewModel) {
+    _viewModel.dispose();
   }
+  super.dispose();
+}
+
+Future<void> _loadReceiptCounts() async {
+  try {
+    final all = await _receiptRepo.getAll();
+    final counts = <int?, int>{};
+    for (final r in all) {
+      counts[r.expenseId] = (counts[r.expenseId] ?? 0) + 1;
+    }
+    if (!mounted) return;
+    setState(() => _receiptCounts = counts);
+  } catch (_) {}
+}
 
   void _showCenterDeleteOverlay(BuildContext context, String message) {
     final overlay = Overlay.of(context, rootOverlay: true);
@@ -402,7 +418,10 @@ class _ExpenseListScreenState extends State<ExpenseListScreen> {
                 );
 
                 return RefreshIndicator(
-                  onRefresh: _viewModel.loadInitialData,
+                  onRefresh: () async {
+                    await _viewModel.loadInitialData();
+                    await _loadReceiptCounts();
+                  },
                   color: const Color(0xFF2563EB),
                   child: groupedExpenses.isEmpty
                       ? ListView(
@@ -519,6 +538,7 @@ class _ExpenseListScreenState extends State<ExpenseListScreen> {
                                           ? expense.paymentMethod!.trim()
                                           : 'Tunai';
                                   final expenseId = expense.id;
+                                  final receiptCount = _receiptCounts[expenseId] ?? 0;
 
                                   return Dismissible(
                                     key: Key(
@@ -710,8 +730,7 @@ class _ExpenseListScreenState extends State<ExpenseListScreen> {
                                                           fontFamily: 'Inter',
                                                           fontSize: 12,
                                                           color: catColor,
-                                                          fontWeight:
-                                                              FontWeight.w500,
+                                                          fontWeight: FontWeight.w500,
                                                         ),
                                                       ),
                                                       const SizedBox(width: 8),
@@ -720,11 +739,26 @@ class _ExpenseListScreenState extends State<ExpenseListScreen> {
                                                         style: const TextStyle(
                                                           fontFamily: 'Inter',
                                                           fontSize: 12,
-                                                          color: Color(
-                                                            0xFF94A3B8,
-                                                          ),
+                                                          color: Color(0xFF94A3B8),
                                                         ),
                                                       ),
+                                                      if (receiptCount > 0) ...[
+                                                        const SizedBox(width: 8),
+                                                        const Icon(
+                                                          Icons.attach_file,
+                                                          size: 13,
+                                                          color: Color(0xFF2563EB),
+                                                        ),
+                                                        Text(
+                                                          '$receiptCount',
+                                                          style: const TextStyle(
+                                                            fontFamily: 'Inter',
+                                                            fontSize: 12,
+                                                            color: Color(0xFF2563EB),
+                                                            fontWeight: FontWeight.w600,
+                                                          ),
+                                                        ),
+                                                      ],
                                                     ],
                                                   ),
                                                 ],

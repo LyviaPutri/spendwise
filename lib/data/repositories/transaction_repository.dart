@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:developer' as developer;
 import 'package:flutter/foundation.dart';
 import 'package:spendwise/domain/models/category_model.dart';
@@ -24,9 +25,12 @@ class TransactionRepository {
     return rows.map((row) => ExpenseModel.fromJson(row)).toList();
   }
 
-  /// Menyimpan pengeluaran ke SQLite lokal dulu (Offline-First),
-  /// lalu mencoba menyinkronkannya ke server XAMPP/MySQL.
   Future<bool> saveExpense(ExpenseModel expense) async {
+    final id = await saveExpenseWithId(expense);
+    return id != null;
+  }
+
+    Future<int?> saveExpenseWithId(ExpenseModel expense) async {
     final nowIso = DateTime.now().toIso8601String();
     final localId = await _dbHelper.insertExpense(
       expense,
@@ -34,21 +38,29 @@ class TransactionRepository {
       updatedAt: nowIso,
     );
 
+    if (localId > 0) {
+      unawaited(_syncNewExpense(expense, localId, nowIso));
+      return localId;
+    }
+    return null;
+  }
+
+  Future<void> _syncNewExpense(
+    ExpenseModel expense,
+    int localId,
+    String nowIso,
+  ) async {
     final synced = await _apiClient.syncExpenseToServer(expense);
-    if (synced && localId > 0) {
+    if (synced) {
       await _dbHelper.markExpenseSynced(localId, updatedAt: nowIso);
-    } else if (!synced && kDebugMode) {
+    } else if (kDebugMode) {
       developer.log(
         'Pengeluaran tersimpan lokal (id=$localId), belum tersinkron ke server.',
         name: 'TransactionRepository',
       );
     }
-
-    return localId > 0;
   }
 
-  /// Memperbarui pengeluaran di SQLite lokal dulu (Offline-First),
-  /// lalu mencoba menyinkronkannya ke server XAMPP/MySQL.
   Future<bool> updateExpense(ExpenseModel expense) async {
     final id = expense.id;
     if (id == null || id <= 0) {
@@ -86,8 +98,6 @@ class TransactionRepository {
     return true;
   }
 
-  /// Mencoba menyinkronkan ulang seluruh pengeluaran lokal yang masih `is_synced = 0`.
-  /// Mengembalikan jumlah baris yang berhasil tersinkronkan.
   Future<int> syncPendingExpenses() async {
     final pendingRows = await _dbHelper.getUnsyncedExpenses();
     if (pendingRows.isEmpty) return 0;
