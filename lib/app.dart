@@ -68,11 +68,18 @@ class _SpendWiseAppState extends State<SpendWiseApp> {
                 builder: (_) => const MainNavigation(),
                 settings: settings,
               );
-            case SpendWiseApp.receiptGalleryRoute:
-              return MaterialPageRoute<void>(
-                builder: (_) => const ReceiptGalleryScreen(),
-                settings: settings,
-              );
+                case SpendWiseApp.receiptGalleryRoute:
+              {
+                final args = settings.arguments;
+                int? receiptId;
+                if (args is Map) {
+                  receiptId = int.tryParse(args['itemId']?.toString() ?? '');
+                }
+                return MaterialPageRoute<void>(
+                  builder: (_) => ReceiptGalleryScreen(receiptId: receiptId),
+                  settings: settings,
+                );
+              }
             case SpendWiseApp.detailRoute:
               return MaterialPageRoute<void>(
                 builder: (_) => const AddExpenseScreen(),

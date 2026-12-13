@@ -176,10 +176,17 @@ class FcmService {
     debugPrint('Notifikasi tanpa data navigasi khusus: ${message.data}');
   }
 
-  void _navigateToDetail({
+    void _navigateToDetail({
     required String type,
     required String itemId,
   }) {
+    if (type == 'receipt_gallery') {
+      navigatorKey.currentState?.pushNamed(
+        SpendWiseApp.receiptGalleryRoute,
+        arguments: {'type': type, 'itemId': itemId},
+      );
+      return;
+    }
     navigatorKey.currentState?.pushNamed(
       SpendWiseApp.detailRoute,
       arguments: {'type': type, 'itemId': itemId},

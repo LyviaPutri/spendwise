@@ -13,6 +13,7 @@ import 'package:spendwise/data/repositories/receipt_repository.dart';
 import 'package:spendwise/data/services/receipt_validator.dart';
 import 'package:spendwise/domain/models/receipt_model.dart';
 import 'package:spendwise/data/services/receipt_file_service.dart';
+import 'package:spendwise/data/services/receipt_notification_service.dart';
 
 class AddExpenseScreen extends StatefulWidget {
   final int? expenseId;
@@ -233,6 +234,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
             createdAt: DateTime.now(),
           ),
         );
+        await ReceiptNotificationService.instance.showReceiptSaved();
         await _loadSavedReceipts();
       } catch (e) {
         if (!mounted) return;
@@ -332,6 +334,10 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
             debugPrint('addReceipt gagal: $e');
           }
         }
+              if (_attachmentPaths.isNotEmpty) {
+        await ReceiptNotificationService.instance
+            .showReceiptSaved(count: _attachmentPaths.length);
+      }
         if (!mounted) return;
         Navigator.pop(context, true);
       } else {

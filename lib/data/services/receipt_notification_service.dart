@@ -1,8 +1,6 @@
 import 'dart:convert';
-import 'dart:developer' as developer;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'package:spendwise/data/services/budget_notification_service.dart';
 
 class ReceiptNotificationService {
   ReceiptNotificationService._();
@@ -10,120 +8,46 @@ class ReceiptNotificationService {
   static final ReceiptNotificationService instance =
       ReceiptNotificationService._();
 
-  static const String receiptChannelId = 'spendwise_receipt_alert';
-  static const String receiptChannelName = 'Receipt Saved Alert';
-  static const String receiptChannelDescription =
-      'Notifikasi saat foto struk berhasil disimpan.';
-
   final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
 
-  bool _isInitialized = false;
-
-  Future<void> ensureInitialized() async {
-    if (_isInitialized) return;
-    _isInitialized = true;
-
-    const InitializationSettings initSettings = InitializationSettings(
-      android: AndroidInitializationSettings('@mipmap/ic_launcher'),
-      iOS: DarwinInitializationSettings(),
-    );
-
-    await _plugin.initialize(
-      initSettings,
-      onDidReceiveNotificationResponse: (NotificationResponse response) {
-        final String? payloadStr = response.payload;
-        if (payloadStr == null || payloadStr.trim().isEmpty) return;
-        try {
-          final dynamic decoded = json.decode(payloadStr);
-          if (decoded is Map<String, dynamic> &&
-              decoded['type'] == 'budget_alert') {
-            BudgetNotificationService.instance
-                .handleBudgetNotificationTap(decoded);
-          }
-        } catch (e, stackTrace) {
-          if (kDebugMode) {
-            developer.log(
-              'Gagal mem-parsing payload notifikasi: $e',
-              name: 'ReceiptNotificationService',
-              error: e,
-              stackTrace: stackTrace,
-            );
-          }
-        }
-      },
-    );
-
-    final AndroidFlutterLocalNotificationsPlugin? androidPlugin =
-        _plugin.resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin>();
-
-    if (androidPlugin != null) {
-      await androidPlugin.createNotificationChannel(
-        const AndroidNotificationChannel(
-          receiptChannelId,
-          receiptChannelName,
-          description: receiptChannelDescription,
-          importance: Importance.defaultImportance,
-        ),
-      );
-      await androidPlugin.requestNotificationsPermission();
-    }
-  }
-
   Future<void> showReceiptSaved({
-    required int receiptCount,
+    int count = 1,
+    int? receiptCount,
     int? expenseId,
     String? merchantName,
   }) async {
+    final total = receiptCount ?? count;
+
+    const androidDetails = AndroidNotificationDetails(
+      'spendwise_receipt_alert',
+      'Receipt Saved Alert',
+      channelDescription: 'Pemberitahuan saat foto struk berhasil disimpan',
+      importance: Importance.high,
+      priority: Priority.high,
+    );
+
+    final payload = jsonEncode({
+      'type': 'receipt_gallery',
+      'itemId': '-',
+    });
+
+    final tujuan = (merchantName == null || merchantName.isEmpty)
+        ? ''
+        : ' untuk $merchantName';
+
     try {
-      await ensureInitialized();
-
-      final String title = 'Struk berhasil disimpan';
-      final bool hasMerchant =
-          merchantName != null && merchantName.trim().isNotEmpty;
-      final String body = hasMerchant
-          ? '$receiptCount foto struk untuk ${merchantName.trim()} sudah tersimpan.'
-          : '$receiptCount foto struk sudah tersimpan.';
-
-      final Map<String, dynamic> payload = <String, dynamic>{
-        'type': 'receipt_gallery',
-        'itemId': (expenseId ?? 0).toString(),
-      };
-
-      final int notificationId =
-          200000 + (DateTime.now().millisecondsSinceEpoch ~/ 1000) % 100000;
-
-      const AndroidNotificationDetails androidDetails =
-          AndroidNotificationDetails(
-        receiptChannelId,
-        receiptChannelName,
-        channelDescription: receiptChannelDescription,
-        importance: Importance.defaultImportance,
-        priority: Priority.defaultPriority,
-        ticker: 'SpendWise Receipt Saved',
-      );
-      const NotificationDetails details = NotificationDetails(
-        android: androidDetails,
-        iOS: DarwinNotificationDetails(),
-      );
-
       await _plugin.show(
-        notificationId,
-        title,
-        body,
-        details,
-        payload: json.encode(payload),
+        2001,
+        'Struk berhasil disimpan',
+        total == 1
+            ? '1 foto struk$tujuan sudah tersimpan. Ketuk untuk melihat galeri.'
+            : '$total foto struk$tujuan sudah tersimpan. Ketuk untuk melihat galeri.',
+        const NotificationDetails(android: androidDetails),
+        payload: payload,
       );
-    } catch (e, stackTrace) {
-      if (kDebugMode) {
-        developer.log(
-          'Gagal menampilkan notifikasi struk: $e',
-          name: 'ReceiptNotificationService',
-          error: e,
-          stackTrace: stackTrace,
-        );
-      }
+    } catch (e) {
+      debugPrint('Receipt Saved Alert gagal: $e');
     }
   }
 }

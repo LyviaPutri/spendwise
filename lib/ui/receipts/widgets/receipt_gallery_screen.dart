@@ -5,7 +5,8 @@ import 'package:spendwise/domain/models/receipt_model.dart';
 import 'receipt_edit_screen.dart';
 
 class ReceiptGalleryScreen extends StatefulWidget {
-  const ReceiptGalleryScreen({super.key});
+    final int? receiptId;
+  const ReceiptGalleryScreen({super.key, this.receiptId});
 
   @override
   State<ReceiptGalleryScreen> createState() => _ReceiptGalleryScreenState();
@@ -13,8 +14,9 @@ class ReceiptGalleryScreen extends StatefulWidget {
 
 class _ReceiptGalleryScreenState extends State<ReceiptGalleryScreen> {
     final ReceiptRepository _repo = ReceiptRepository();
-  List<Receipt> _receipts = []; // STATE: semua struk dari database
-  bool _isLoading = true;       // STATE: true saat data sedang dibaca
+  List<Receipt> _receipts = []; 
+  bool _isLoading = true;
+    bool _openedTarget = false;       
 
   @override
   void initState() {
@@ -22,13 +24,19 @@ class _ReceiptGalleryScreenState extends State<ReceiptGalleryScreen> {
     _loadReceipts();
   }
 
-  Future<void> _loadReceipts() async {
+    Future<void> _loadReceipts() async {
     final data = await _repo.getAll();
     if (!mounted) return;
     setState(() {
       _receipts = data;
       _isLoading = false;
     });
+    final targetId = widget.receiptId;
+    if (targetId != null && !_openedTarget) {
+      _openedTarget = true;
+      final matches = data.where((r) => r.id == targetId);
+      if (matches.isNotEmpty) _openPreview(matches.first);
+    }
   }
 
   void _showMessage(String text, {bool isError = false}) {
