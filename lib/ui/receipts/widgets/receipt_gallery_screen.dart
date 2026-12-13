@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../data/repositories/receipt_repository.dart';
 import 'package:spendwise/domain/models/receipt_model.dart';
 import 'receipt_edit_screen.dart';
+import 'savings_demo_button.dart';
 
 class ReceiptGalleryScreen extends StatefulWidget {
     final int? receiptId;
@@ -91,15 +92,13 @@ class _ReceiptGalleryScreenState extends State<ReceiptGalleryScreen> {
         ],
       ),
     );
-    if (yes != true) return; // dibatalkan, tidak ada yang dihapus
+    if (yes != true) return;
 
-    // 1. hapus file foto fisik
     try {
       final file = File(r.imagePath);
       if (await file.exists()) await file.delete();
     } catch (_) {}
 
-    // 2. hapus baris di database
     await _repo.deleteReceipt(r.id!);
 
     if (!mounted) return;
@@ -136,7 +135,7 @@ class _ReceiptGalleryScreenState extends State<ReceiptGalleryScreen> {
                 children: [
                   TextButton.icon(
                     onPressed: () {
-                      Navigator.pop(context); // tutup pratinjau
+                      Navigator.pop(context);
                       _openEdit(r);
                     },
                     icon: const Icon(Icons.edit),
@@ -144,7 +143,7 @@ class _ReceiptGalleryScreenState extends State<ReceiptGalleryScreen> {
                   ),
                   TextButton.icon(
                     onPressed: () {
-                      Navigator.pop(context); // tutup pratinjau
+                      Navigator.pop(context); 
                       _confirmDelete(r);
                     },
                     icon: const Icon(Icons.delete, color: Colors.red),
@@ -163,7 +162,10 @@ class _ReceiptGalleryScreenState extends State<ReceiptGalleryScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Galeri Struk')),
+      appBar: AppBar(
+        title: const Text('Galeri Struk'),
+        actions: const [SavingsDemoButton()],
+      ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : _receipts.isEmpty

@@ -4,6 +4,7 @@ import 'package:spendwise/data/repositories/budget_repository.dart';
 import 'package:spendwise/data/repositories/budget_repository_impl.dart';
 import 'package:spendwise/data/services/db_helper.dart';
 import 'package:spendwise/domain/use_cases/calculate_budget_usage_use_case.dart';
+import 'package:spendwise/domain/use_cases/check_monthly_savings_use_case.dart';
 import 'package:spendwise/modules/expense/screens/add_expense_screen.dart';
 import 'package:spendwise/modules/expense/screens/main_navigation.dart';
 import 'package:spendwise/services/notification_handler.dart';
@@ -32,6 +33,9 @@ class _SpendWiseAppState extends State<SpendWiseApp> {
     NotificationHandler.startListening();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       fcmService.checkAndTriggerDailyReminder();
+      CheckMonthlySavingsUseCase(
+        repository: BudgetRepositoryImpl(),
+      ).checkOnAppOpen();
     });
   }
 
@@ -68,7 +72,7 @@ class _SpendWiseAppState extends State<SpendWiseApp> {
                 builder: (_) => const MainNavigation(),
                 settings: settings,
               );
-                case SpendWiseApp.receiptGalleryRoute:
+            case SpendWiseApp.receiptGalleryRoute:
               {
                 final args = settings.arguments;
                 int? receiptId;

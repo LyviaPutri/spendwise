@@ -14,6 +14,7 @@ import 'package:spendwise/data/services/receipt_validator.dart';
 import 'package:spendwise/domain/models/receipt_model.dart';
 import 'package:spendwise/data/services/receipt_file_service.dart';
 import 'package:spendwise/data/services/receipt_notification_service.dart';
+import 'package:spendwise/ui/receipts/widgets/scan_receipt_button.dart';
 
 class AddExpenseScreen extends StatefulWidget {
   final int? expenseId;
@@ -466,15 +467,8 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
         ),
         centerTitle: false,
         actions: [
-                    if (!isEditMode && widget.receiptImagePath == null)
-            IconButton(
-              tooltip: 'Scan Struk',
-              icon: const Icon(
-                Icons.camera_alt_outlined,
-                color: Color(0xFF2563EB),
-              ),
-              onPressed: _openScan,
-            ),
+          if (!isEditMode && widget.receiptImagePath == null)
+            ScanReceiptButton(onPressed: _openScan),
           if (isEditMode && _readOnly)
             TextButton(
               onPressed: () => setState(() => _readOnly = false),

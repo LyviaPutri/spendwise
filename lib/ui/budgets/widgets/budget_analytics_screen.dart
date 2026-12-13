@@ -7,12 +7,6 @@ import 'package:spendwise/ui/budgets/widgets/budget_formatters.dart';
 import 'package:spendwise/ui/budgets/widgets/budget_warning_modal.dart';
 import 'package:spendwise/ui/budgets/widgets/budget_export_pdf_screen.dart';
 
-/// Layar A-05: Visual Analytics & Grafik Top Spending (FR-19).
-/// Menampilkan:
-/// 1. Top Info Bar (Total Pengeluaran, badge % vs bulan lalu, jumlah transaksi)
-/// 2. Kalender Heatmap Harian (intensitas Abu-abu, Biru, Oranye, Merah + tap detail)
-/// 3. Doughnut Pie Chart Top Spending (`fl_chart`)
-/// 4. Category Breakdown ListView
 class BudgetAnalyticsScreen extends StatefulWidget {
   final VoidCallback? onLihatPengeluaran;
   final VoidCallback? onOpenExportPdf;

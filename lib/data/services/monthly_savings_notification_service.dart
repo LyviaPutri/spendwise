@@ -1,0 +1,49 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:spendwise/domain/use_cases/calculate_monthly_savings_use_case.dart';
+import 'package:spendwise/ui/budgets/widgets/budget_formatters.dart';
+
+class MonthlySavingsNotificationService {
+  MonthlySavingsNotificationService._();
+
+  static final MonthlySavingsNotificationService instance =
+      MonthlySavingsNotificationService._();
+
+  final FlutterLocalNotificationsPlugin _plugin =
+      FlutterLocalNotificationsPlugin();
+
+  static const List<String> _bulan = [
+    'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+    'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
+  ];
+
+  String _namaBulan(String period) {
+    final parts = period.split('-');
+    final bulan = int.tryParse(parts.length > 1 ? parts[1] : '') ?? 1;
+    return '${_bulan[(bulan - 1).clamp(0, 11)]} ${parts.first}';
+  }
+
+  Future<void> showSavings(MonthlySavings savings) async {
+    const androidDetails = AndroidNotificationDetails(
+      'spendwise_savings_alert',
+      'Monthly Savings Alert',
+      channelDescription: 'Ucapan selamat saat pengeluaran bulan lalu di bawah anggaran',
+      importance: Importance.high,
+      priority: Priority.high,
+    );
+
+    final nominal = BudgetFormatters.formatRupiah(savings.saved);
+    final bulan = _namaBulan(savings.period);
+
+    try {
+      await _plugin.show(
+        2002,
+        'Selamat, kamu hemat $nominal!',
+        'Pengeluaran $bulan lebih rendah dari total anggaranmu. Pertahankan terus ya!',
+        const NotificationDetails(android: androidDetails),
+      );
+    } catch (e) {
+      debugPrint('Monthly Savings Alert gagal: $e');
+    }
+  }
+}
