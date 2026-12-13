@@ -84,10 +84,19 @@ class _ReceiptScanScreenState extends State<ReceiptScanScreen> {
     if (saved == true && mounted) Navigator.pop(context, true);
   }
 
-  @override
+    @override
   Widget build(BuildContext context) {
     return const Scaffold(
-      body: Center(child: CircularProgressIndicator()),
+      body: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            CircularProgressIndicator(),
+            SizedBox(height: 16),
+            Text('Membaca struk...'),
+          ],
+        ),
+      ),
     );
   }
 }

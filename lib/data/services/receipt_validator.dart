@@ -1,7 +1,6 @@
 import 'dart:io';
 import 'package:image_picker/image_picker.dart';
 
-// Hasil penyaringan: daftar path valid + jumlah yang ditolak
 class ValidationResult {
   final List<String> validPaths;
   final int rejected;
@@ -9,7 +8,7 @@ class ValidationResult {
 }
 
 class ReceiptValidator {
-  static const int maxSizeBytes = 5 * 1024 * 1024; // 5 MB
+  static const int maxSizeBytes = 5 * 1024 * 1024; 
 
   static Future<ValidationResult> filterValid(List<XFile> files) async {
     final List<String> validPaths = [];
