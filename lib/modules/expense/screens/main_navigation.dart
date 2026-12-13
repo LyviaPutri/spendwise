@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'beranda_screen.dart';
 import 'expense_list_screen.dart';
 import 'add_expense_screen.dart';
+import 'package:spendwise/modules/profile/screens/profile_screen.dart';
 
 class MainNavigation extends StatefulWidget {
   const MainNavigation({super.key});
@@ -37,12 +38,7 @@ class _MainNavigationState extends State<MainNavigation> {
           textAlign: TextAlign.center,
         ),
       ),
-      const Center(
-        child: Text(
-          'Halaman Profil\n(Tempat kerja Lyvia besok)',
-          textAlign: TextAlign.center,
-        ),
-      ),
+      const ProfileScreen(),
     ];
   }
 
