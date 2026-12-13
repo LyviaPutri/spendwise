@@ -5,6 +5,7 @@ import 'package:spendwise/domain/models/expense_model.dart';
 import 'package:spendwise/ui/budgets/view_models/budget_viewmodel.dart';
 import 'package:spendwise/ui/budgets/widgets/budget_formatters.dart';
 import 'package:spendwise/ui/budgets/widgets/budget_warning_modal.dart';
+import 'package:spendwise/ui/budgets/widgets/budget_export_pdf_screen.dart';
 
 /// Layar A-05: Visual Analytics & Grafik Top Spending (FR-19).
 /// Menampilkan:
@@ -85,7 +86,16 @@ class _BudgetAnalyticsScreenState extends State<BudgetAnalyticsScreen> {
                     Icons.picture_as_pdf_outlined,
                     color: Color(0xFF0F172A),
                   ),
-                  onPressed: widget.onOpenExportPdf,
+                  onPressed: widget.onOpenExportPdf ??
+                      () {
+                        Navigator.of(context).push<void>(
+                          MaterialPageRoute<void>(
+                            builder: (_) => BudgetExportPdfScreen(
+                              onLihatPengeluaran: widget.onLihatPengeluaran,
+                            ),
+                          ),
+                        );
+                      },
                 ),
               _AnalyticsNotificationBell(
                 alertCount: viewModel.activeAlerts.length,
