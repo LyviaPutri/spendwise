@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:developer' as developer;
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import '../../app.dart';
@@ -8,8 +10,12 @@ import 'api_client.dart';
 
 @pragma('vm:entry-point')
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
-  debugPrint('Pesan background diterima: ${message.messageId}');
-  debugPrint('Data: ${message.data}');
+  if (kDebugMode) {
+    developer.log(
+      'Pesan background diterima: ${message.messageId} | data: ${message.data}',
+      name: 'FcmService',
+    );
+  }
 }
 
 class FcmService {
@@ -69,7 +75,12 @@ class FcmService {
 
   Future<void> checkAndTriggerDailyReminder() async {
     final shouldSend = await _apiClient.shouldSendDailyReminder();
-    debugPrint('Hasil cek pengingat harian (shouldSend): $shouldSend');
+    if (kDebugMode) {
+      developer.log(
+        'Hasil cek pengingat harian (shouldSend): $shouldSend',
+        name: 'FcmService',
+      );
+    }
     if (!shouldSend) return;
 
     await showDailyReminderNotification();
@@ -79,7 +90,7 @@ class FcmService {
     await _initLocalNotifications();
 
     const androidDetails = AndroidNotificationDetails(
-      'daily_reminder_channel',
+      'spendwise_daily_reminder',
       'Pengingat Harian',
       channelDescription: 'Pengingat mencatat pengeluaran harian SpendWise',
       importance: Importance.high,
@@ -103,7 +114,12 @@ class FcmService {
 
   Future<void> handleInitialMessage() async {
     final RemoteMessage? initialMessage = await _messaging.getInitialMessage();
-    debugPrint('Initial message saat terminated: ${initialMessage?.data}');
+    if (kDebugMode) {
+      developer.log(
+        'Initial message saat terminated: ${initialMessage?.data}',
+        name: 'FcmService',
+      );
+    }
     if (initialMessage != null) {
       _handleMessageTap(initialMessage);
     }
@@ -112,25 +128,45 @@ class FcmService {
   Future<void> _requestPermission() async {
     final settings = await _messaging.requestPermission();
     authorizationStatus.value = settings.authorizationStatus;
-    debugPrint('Status izin: ${settings.authorizationStatus}');
+    if (kDebugMode) {
+      developer.log(
+        'Status izin notifikasi: ${settings.authorizationStatus}',
+        name: 'FcmService',
+      );
+    }
   }
 
   void _listenRegistration() {
     _registrationSubscription = _messaging.onRegistered.listen(
       (String id) {
         installationId.value = id;
-        debugPrint('Firebase Installation ID: $id');
+        if (kDebugMode) {
+          developer.log(
+            'Firebase Installation ID: $id',
+            name: 'FcmService',
+          );
+        }
       },
       onError: (Object error) {
-        debugPrint('Gagal registrasi ke FCM: $error');
+        if (kDebugMode) {
+          developer.log(
+            'Gagal registrasi ke FCM: $error',
+            name: 'FcmService',
+            error: error,
+          );
+        }
       },
     );
   }
 
   void _listenMessages() {
     FirebaseMessaging.onMessage.listen((RemoteMessage message) {
-      debugPrint('Pesan foreground: ${message.messageId}');
-      debugPrint('Data pesan: ${message.data}');
+      if (kDebugMode) {
+        developer.log(
+          'Pesan foreground: ${message.messageId} | data: ${message.data}',
+          name: 'FcmService',
+        );
+      }
       _showInAppBanner(message);
     });
 
@@ -173,10 +209,15 @@ class FcmService {
       return;
     }
 
-    debugPrint('Notifikasi tanpa data navigasi khusus: ${message.data}');
+    if (kDebugMode) {
+      developer.log(
+        'Notifikasi tanpa data navigasi khusus: ${message.data}',
+        name: 'FcmService',
+      );
+    }
   }
 
-    void _navigateToDetail({
+  void _navigateToDetail({
     required String type,
     required String itemId,
   }) {
