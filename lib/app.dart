@@ -33,7 +33,6 @@ class _SpendWiseAppState extends State<SpendWiseApp> {
     super.initState();
     NotificationHandler.startListening();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      fcmService.checkAndTriggerDailyReminder();
       CheckMonthlySavingsUseCase(
         repository: BudgetRepositoryImpl(),
       ).checkOnAppOpen();

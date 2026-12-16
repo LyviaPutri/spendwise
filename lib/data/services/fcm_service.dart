@@ -6,8 +6,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:spendwise/ui/receipts/widgets/savings_alert_handler.dart';
+import 'package:timezone/timezone.dart' as tz;
 import '../../app.dart';
-import 'api_client.dart';
 
 @pragma('vm:entry-point')
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
@@ -20,11 +20,9 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
 }
 
 class FcmService {
-  FcmService(this.navigatorKey, {ApiClient? apiClient})
-      : _apiClient = apiClient ?? ApiClient();
+  FcmService(this.navigatorKey);
 
   final GlobalKey<NavigatorState> navigatorKey;
-  final ApiClient _apiClient;
   final FirebaseMessaging _messaging = FirebaseMessaging.instance;
   final FlutterLocalNotificationsPlugin _localNotifications =
       FlutterLocalNotificationsPlugin();
@@ -54,45 +52,52 @@ class FcmService {
     await _localNotifications.initialize(
       initSettings,
       onDidReceiveNotificationResponse: (NotificationResponse response) {
-        final payload = response.payload;
-        if (payload == null || payload.isEmpty) return;
-
-        try {
-          final decoded = jsonDecode(payload);
-          if (decoded is Map<String, dynamic>) {
-            if (decoded['type'] == 'savings_alert') {
-              showSavingsFromPayload(decoded);
-              return;
-            }
-            _navigateToDetail(
-              type: decoded['type']?.toString() ?? 'daily_reminder',
-              itemId: decoded['itemId']?.toString() ?? '-',
-            );
-          }
-        } catch (_) {
-          _navigateToDetail(type: 'daily_reminder', itemId: '-');
-        }
+        _handleLocalNotificationPayload(response.payload);
       },
     );
 
     _localInitialized = true;
   }
 
-  Future<void> checkAndTriggerDailyReminder() async {
-    final shouldSend = await _apiClient.shouldSendDailyReminder();
-    if (kDebugMode) {
-      developer.log(
-        'Hasil cek pengingat harian (shouldSend): $shouldSend',
-        name: 'FcmService',
-      );
-    }
-    if (!shouldSend) return;
+  void _handleLocalNotificationPayload(String? payload) {
+    if (payload == null || payload.isEmpty) return;
 
-    await showDailyReminderNotification();
+    try {
+      final decoded = jsonDecode(payload);
+      if (decoded is Map<String, dynamic>) {
+        if (decoded['type'] == 'savings_alert') {
+          showSavingsFromPayload(decoded);
+          return;
+        }
+        _navigateToDetail(
+          type: decoded['type']?.toString() ?? 'daily_reminder',
+          itemId: decoded['itemId']?.toString() ?? '-',
+        );
+      }
+    } catch (_) {
+      _navigateToDetail(type: 'daily_reminder', itemId: '-');
+    }
   }
 
-  Future<void> showDailyReminderNotification() async {
+  Future<void> scheduleDailyReminder({
+    int hour = 20,
+    int minute = 0,
+  }) async {
     await _initLocalNotifications();
+
+    final tz.TZDateTime now = tz.TZDateTime.now(tz.local);
+    tz.TZDateTime scheduledDate = tz.TZDateTime(
+      tz.local,
+      now.year,
+      now.month,
+      now.day,
+      hour,
+      minute,
+    );
+
+    if (scheduledDate.isBefore(now)) {
+      scheduledDate = scheduledDate.add(const Duration(days: 1));
+    }
 
     const androidDetails = AndroidNotificationDetails(
       'spendwise_daily_reminder',
@@ -108,16 +113,40 @@ class FcmService {
       'itemId': 'today',
     });
 
-    await _localNotifications.show(
+    await _localNotifications.cancel(1001);
+    await _localNotifications.zonedSchedule(
       1001,
       'Jangan lupa catat pengeluaran hari ini!',
-      'Belum ada pengeluaran tercatat hari ini. Ketuk untuk menambah pengeluaran.',
+      'Yuk catat pengeluaran harianmu di SpendWise. Ketuk untuk menambah pengeluaran.',
+      scheduledDate,
       details,
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      uiLocalNotificationDateInterpretation:
+          UILocalNotificationDateInterpretation.absoluteTime,
+      matchDateTimeComponents: DateTimeComponents.time,
       payload: payload,
     );
+
+    if (kDebugMode) {
+      developer.log(
+        'Pengingat harian dijadwalkan pada: $scheduledDate',
+        name: 'FcmService',
+      );
+    }
   }
 
   Future<void> handleInitialMessage() async {
+    final NotificationAppLaunchDetails? launchDetails =
+        await _localNotifications.getNotificationAppLaunchDetails();
+    if (launchDetails != null &&
+        launchDetails.didNotificationLaunchApp &&
+        launchDetails.notificationResponse != null) {
+      _handleLocalNotificationPayload(
+        launchDetails.notificationResponse!.payload,
+      );
+      return;
+    }
+
     final RemoteMessage? initialMessage = await _messaging.getInitialMessage();
     if (kDebugMode) {
       developer.log(
