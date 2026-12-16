@@ -23,7 +23,15 @@ class MonthlySavingsNotificationService {
     return '${_bulan[(bulan - 1).clamp(0, 11)]} ${parts.first}';
   }
 
-  Future<void> showSavings(MonthlySavings savings) async {
+  Future<bool> _isAllowed() async {
+    final android = _plugin.resolvePlatformSpecificImplementation<
+        AndroidFlutterLocalNotificationsPlugin>();
+    if (android == null) return true;
+    final enabled = await android.areNotificationsEnabled();
+    return enabled ?? true;
+  }
+
+  Future<bool> showSavings(MonthlySavings savings) async {
     const androidDetails = AndroidNotificationDetails(
       'spendwise_savings_alert',
       'Monthly Savings Alert',
@@ -36,14 +44,21 @@ class MonthlySavingsNotificationService {
     final bulan = _namaBulan(savings.period);
 
     try {
+      final allowed = await _isAllowed();
+      if (!allowed) {
+        debugPrint('Monthly Savings Alert gagal: izin notifikasi dimatikan');
+        return false;
+      }
       await _plugin.show(
         2002,
         'Selamat, kamu hemat $nominal!',
         'Pengeluaran $bulan lebih rendah dari total anggaranmu. Pertahankan terus ya!',
         const NotificationDetails(android: androidDetails),
       );
+      return true;
     } catch (e) {
       debugPrint('Monthly Savings Alert gagal: $e');
+      return false;
     }
   }
 }

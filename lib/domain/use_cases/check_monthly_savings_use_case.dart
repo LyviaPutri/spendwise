@@ -30,7 +30,11 @@ class CheckMonthlySavingsUseCase {
       spentByCategory: spent,
     );
     if (result.hasSavings) {
-      await MonthlySavingsNotificationService.instance.showSavings(result);
+      final sent =
+          await MonthlySavingsNotificationService.instance.showSavings(result);
+      if (!sent) {
+        throw StateError('Notifikasi hemat gagal terkirim');
+      }
     }
     return result;
   }
