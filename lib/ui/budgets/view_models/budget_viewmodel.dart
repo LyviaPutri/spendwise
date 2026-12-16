@@ -10,6 +10,7 @@ import 'package:spendwise/domain/models/category_model.dart';
 import 'package:spendwise/domain/models/expense_model.dart';
 import 'package:spendwise/domain/use_cases/calculate_budget_usage_use_case.dart';
 import 'package:spendwise/data/services/budget_notification_service.dart';
+import 'package:spendwise/app.dart';
 
 enum BudgetUiState {
   loading,
@@ -342,6 +343,16 @@ class BudgetViewModel extends ChangeNotifier {
 
       _overview = computedOverview;
       _summaries = computedOverview.categorySummaries;
+
+      _overview = computedOverview;
+      _summaries = computedOverview.categorySummaries;
+
+      unawaited(
+        fcmService.syncCategoryBudgetTopics(
+          limits.map((limit) => limit.categoryId),
+        ),
+      );
+      
       _periodExpenses = ExpenseList.unmodifiable(expenses);
       _previousPeriodMonthYear = prevPeriod;
       _previousMonthTotalExpenses = prevTotal;

@@ -39,17 +39,41 @@ class BudgetRepositoryImpl implements BudgetRepository {
     );
   }
 
-  @override
+@override
   Future<int> saveBudget(BudgetLimit budget) async {
+    final String nowIso = DateTime.now().toIso8601String();
+
+    final BudgetLimit? existing = await getBudgetByCategoryAndPeriod(
+      categoryId: budget.categoryId,
+      periodMonthYear: budget.periodMonthYear,
+    );
+
+    if (existing != null && existing.id != null) {
+      final double combinedLimit = existing.monthlyLimit + budget.monthlyLimit;
+      final BudgetLimit updated = existing.copyWith(
+        monthlyLimit: combinedLimit,
+        alert80Sent: false,
+        isSynced: false,
+        updatedAt: nowIso,
+        isDeleted: false,
+      );
+      await _dbHelper.updateBudgetLimit(
+        updated,
+        isSynced: false,
+        updatedAt: nowIso,
+      );
+      unawaited(syncPendingBudgets());
+      return existing.id!;
+    }
+
     final int localId = await _dbHelper.insertBudgetLimit(
       budget,
       isSynced: false,
-      updatedAt: DateTime.now().toIso8601String(),
+      updatedAt: nowIso,
     );
-    await syncPendingBudgets();
+    unawaited(syncPendingBudgets());
     return localId;
   }
-
   @override
   Future<bool> updateBudget(BudgetLimit budget) async {
     final int affected = await _dbHelper.updateBudgetLimit(
@@ -58,7 +82,7 @@ class BudgetRepositoryImpl implements BudgetRepository {
       updatedAt: DateTime.now().toIso8601String(),
     );
     if (affected > 0) {
-      await syncPendingBudgets();
+      unawaited(syncPendingBudgets());
       return true;
     }
     return false;

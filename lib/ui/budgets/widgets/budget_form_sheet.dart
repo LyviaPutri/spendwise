@@ -408,7 +408,7 @@ class _BudgetFormSheetState extends State<BudgetFormSheet> {
                                 if (alreadyHasLimit) ...[
                                   const SizedBox(width: 6),
                                   const Text(
-                                    '(akan diperbarui)',
+                                    '(akan ditambahkan)',
                                     style: TextStyle(
                                       fontSize: 11,
                                       color: BudgetDesignTokens.mutedSlate,

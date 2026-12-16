@@ -9,7 +9,6 @@ import 'package:spendwise/ui/budgets/view_models/budget_viewmodel.dart';
 import 'package:spendwise/ui/budgets/widgets/budget_formatters.dart';
 import 'package:spendwise/ui/budgets/widgets/budget_screen.dart';
 import 'package:spendwise/ui/budgets/widgets/budget_warning_modal.dart';
-import 'package:spendwise/ui/receipts/widgets/savings_alert_handler.dart';
 
 class BudgetNotificationService {
   BudgetNotificationService._();
@@ -153,14 +152,12 @@ class BudgetNotificationService {
     if (navigator == null || context == null) return;
 
     final String type = (payload['type'] ?? '').toString().trim();
-    if (type == 'savings_alert') {
-      showSavingsFromPayload(payload);
-      return;
-    }
     if (type != 'budget_alert') return;
 
     final String itemId = (payload['itemId'] ?? '').toString().trim();
+    final String categoryIdStr = (payload['categoryId'] ?? '').toString().trim();
     final int? targetBudgetId = int.tryParse(itemId);
+    final int? targetCategoryId = int.tryParse(categoryIdStr);
     final BudgetViewModel viewModel = context.read<BudgetViewModel>();
 
     navigator.push<void>(
@@ -169,15 +166,25 @@ class BudgetNotificationService {
       ),
     );
 
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final BuildContext? currentCtx = navigatorKey.currentContext;
-      if (currentCtx == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (viewModel.summaries.isEmpty) {
+        await viewModel.loadBudgets(showLoading: false);
+      }
 
-      final List<BudgetThresholdAlert> matchedAlerts = targetBudgetId != null
-          ? viewModel.activeAlerts
-              .where((a) => a.budgetId == targetBudgetId)
-              .toList(growable: false)
-          : viewModel.activeAlerts;
+      final BuildContext? currentCtx = navigatorKey.currentContext;
+      if (currentCtx == null || !currentCtx.mounted) return;
+
+      List<BudgetThresholdAlert> matchedAlerts = const <BudgetThresholdAlert>[];
+
+      if (targetCategoryId != null) {
+        matchedAlerts = viewModel.activeAlerts
+            .where((a) => a.categoryId == targetCategoryId)
+            .toList(growable: false);
+      } else if (targetBudgetId != null) {
+        matchedAlerts = viewModel.activeAlerts
+            .where((a) => a.budgetId == targetBudgetId)
+            .toList(growable: false);
+      }
 
       final List<BudgetThresholdAlert> alertsToShow =
           matchedAlerts.isNotEmpty ? matchedAlerts : viewModel.activeAlerts;

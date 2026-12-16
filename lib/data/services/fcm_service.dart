@@ -8,6 +8,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:spendwise/ui/receipts/widgets/savings_alert_handler.dart';
 import '../../app.dart';
 import 'api_client.dart';
+import 'budget_notification_service.dart';
 
 @pragma('vm:entry-point')
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
@@ -62,6 +63,15 @@ class FcmService {
           if (decoded is Map<String, dynamic>) {
             if (decoded['type'] == 'savings_alert') {
               showSavingsFromPayload(decoded);
+              return;
+            }
+            if (decoded['type'] == 'savings_alert') {
+              showSavingsFromPayload(decoded);
+              return;
+            }
+            if (decoded['type'] == 'budget_alert') {
+              BudgetNotificationService.instance
+                  .handleBudgetNotificationTap(decoded);
               return;
             }
             _navigateToDetail(
@@ -179,23 +189,30 @@ class FcmService {
   }
 
   void _showInAppBanner(RemoteMessage message) {
-    final overlayContext = navigatorKey.currentState?.overlay?.context;
-    if (overlayContext == null) return;
+    // Tampilkan juga sebagai heads-up notification di atas layar saat aplikasi terbuka
+    final String title = message.notification?.title ?? 'Peringatan SpendWise';
+    final String body = message.notification?.body ?? '';
+    final String type = message.data['type']?.toString() ?? 'detail';
+    final String itemId =
+        (message.data['itemId'] ?? message.data['id'] ?? '-').toString();
 
-    final title = message.notification?.title ?? 'Notifikasi SpendWise';
-    final type = message.data['type'];
-
-    ScaffoldMessenger.of(overlayContext).showSnackBar(
-      SnackBar(
-        content: Text(title),
-        duration: const Duration(seconds: 6),
-        action: type == null
-            ? null
-            : SnackBarAction(
-                label: 'Lihat',
-                onPressed: () => _handleMessageTap(message),
-              ),
+    _localNotifications.show(
+      DateTime.now().millisecondsSinceEpoch ~/ 1000,
+      title,
+      body,
+      const NotificationDetails(
+        android: AndroidNotificationDetails(
+          'spendwise_budget_warning',
+          'Peringatan Batas Anggaran',
+          importance: Importance.high,
+          priority: Priority.high,
+        ),
       ),
+      payload: jsonEncode({
+        'type': type,
+        'itemId': itemId,
+        ...message.data,
+      }),
     );
   }
 
@@ -208,8 +225,14 @@ class FcmService {
       return;
     }
 
+    if (type == 'budget_alert') {
+      BudgetNotificationService.instance.handleBudgetNotificationTap(
+        Map<String, dynamic>.from(message.data),
+      );
+      return;
+    }
+
     if (type == 'detail' ||
-        type == 'budget_alert' ||
         type == 'receipt_gallery' ||
         type == 'daily_reminder') {
       _navigateToDetail(
@@ -242,6 +265,37 @@ class FcmService {
       SpendWiseApp.detailRoute,
       arguments: {'type': type, 'itemId': itemId},
     );
+  }
+
+  static String topicForCategory(int categoryId) => 'budget_cat_$categoryId';
+
+  Future<void> syncCategoryBudgetTopics(Iterable<int> activeCategoryIds) async {
+    const List<int> allCategoryIds = <int>[1, 2, 3, 4, 5];
+    final Set<int> activeSet = activeCategoryIds.toSet();
+
+    for (final int categoryId in allCategoryIds) {
+      final String topic = topicForCategory(categoryId);
+      try {
+        if (activeSet.contains(categoryId)) {
+          await _messaging.subscribeToTopic(topic);
+          if (kDebugMode) {
+            developer.log('Subscribed ke topic: $topic', name: 'FcmService');
+          }
+        } else {
+          await _messaging.unsubscribeFromTopic(topic);
+          if (kDebugMode) {
+            developer.log('Unsubscribed dari topic: $topic', name: 'FcmService');
+          }
+        }
+      } catch (e) {
+        if (kDebugMode) {
+          developer.log(
+            'Gagal memperbarui subscription topic $topic: $e',
+            name: 'FcmService',
+          );
+        }
+      }
+    }
   }
 
   void dispose() {
