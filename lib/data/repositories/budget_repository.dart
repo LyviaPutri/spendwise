@@ -1,8 +1,6 @@
 import 'package:spendwise/data/services/db_helper.dart';
 import 'package:spendwise/domain/models/budget_limit_model.dart';
 
-/// Kontrak abstrak Repository untuk Modul 3 (Batas Anggaran & Visual Analitik).
-/// Memisahkan lapisan ViewModel dari detail SQLite lokal maupun REST API.
 abstract class BudgetRepository {
   Future<BudgetLimitList> getBudgetsByPeriod(String periodMonthYear);
 

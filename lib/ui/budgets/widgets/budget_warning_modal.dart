@@ -3,8 +3,6 @@ import 'package:provider/provider.dart';
 import 'package:spendwise/ui/budgets/view_models/budget_viewmodel.dart';
 import 'package:spendwise/ui/budgets/widgets/budget_formatters.dart';
 
-/// Layar / Modal Peringatan Anggaran (Layar A-04 - FR-21).
-/// Menampilkan peringatan batas tercapai (>= 100%) dan hampir habis (>= 80%).
 class BudgetWarningModal extends StatelessWidget {
   final BudgetAlertList alerts;
   final VoidCallback? onLihatPengeluaran;
@@ -15,7 +13,6 @@ class BudgetWarningModal extends StatelessWidget {
     this.onLihatPengeluaran,
   });
 
-  /// Helper statis untuk menampilkan A-04 sebagai bottom sheet modal.
   static Future<void> show(
     BuildContext context, {
     required BudgetAlertList alerts,
@@ -69,7 +66,6 @@ class BudgetWarningModal extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Header A-04: Back Arrow + Judul "Peringatan Anggaran"
             Padding(
               padding: const EdgeInsets.fromLTRB(8, 12, 16, 8),
               child: Row(
@@ -94,20 +90,17 @@ class BudgetWarningModal extends StatelessWidget {
             ),
             const Divider(height: 1, color: BudgetDesignTokens.borderGrey),
 
-            // Isi Peringatan (Scrollable)
             Flexible(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.all(16),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // 1. State Conditional Error Box: Batas Tercapai (>= 100%)
                     for (final alert in exceededAlerts) ...[
                       _ExceededAlertCard(alert: alert),
                       const SizedBox(height: 12),
                     ],
 
-                    // 2. Box Metrik Peringatan Utama: Hampir Habis (>= 80% & < 100%)
                     for (final alert in warning80Alerts) ...[
                       _NearLimitAlertCard(alert: alert),
                       const SizedBox(height: 12),
@@ -117,7 +110,6 @@ class BudgetWarningModal extends StatelessWidget {
               ),
             ),
 
-            // Dua Tombol Aksi Utama A-04
             Container(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
               decoration: const BoxDecoration(

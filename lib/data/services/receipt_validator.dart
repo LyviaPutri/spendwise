@@ -8,7 +8,7 @@ class ValidationResult {
 }
 
 class ReceiptValidator {
-  static const int maxSizeBytes = 5 * 1024 * 1024; 
+  static const int maxSizeBytes = 5 * 1024 * 1024;
 
   static Future<ValidationResult> filterValid(List<XFile> files) async {
     final List<String> validPaths = [];

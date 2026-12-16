@@ -13,7 +13,7 @@ import '../../../data/services/receipt_notification_service.dart';
 import 'package:spendwise/data/services/permission_service.dart';
 
 class ExpenseDetailScreen extends StatefulWidget {
-  final Expense expense; 
+  final Expense expense;
   const ExpenseDetailScreen({super.key, required this.expense});
 
   @override
@@ -157,7 +157,7 @@ class _ExpenseDetailScreenState extends State<ExpenseDetailScreen> {
     );
     if (!mounted) return;
     if (saved == true) {
-      await _loadReceipts(); 
+      await _loadReceipts();
       if (!mounted) return;
       _showMessage('Struk berhasil diperbarui');
     }
@@ -196,7 +196,7 @@ class _ExpenseDetailScreenState extends State<ExpenseDetailScreen> {
                     builder: (_) => const ReceiptGalleryScreen()),
               );
               if (!mounted) return;
-              _loadReceipts(); 
+              _loadReceipts();
             },
           ),
         ],

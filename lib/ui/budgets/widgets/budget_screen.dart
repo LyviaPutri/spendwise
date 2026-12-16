@@ -212,12 +212,11 @@ class _BudgetScreenState extends State<BudgetScreen> {
            ),
            const SizedBox(width: 8),
          ],
-  
+
           ),
           body: SafeArea(
             child: Column(
               children: [
-                // Pemilih Periode Bulanan (YYYY-MM)
                 _PeriodSelectorBar(
                   periodMonthYear: viewModel.selectedPeriod,
                   onPreviousMonth: () => viewModel.changePeriod(
@@ -234,7 +233,6 @@ class _BudgetScreenState extends State<BudgetScreen> {
                   ),
                 ),
 
-                // Konten Utama 4 Status (loading, error, empty, data)
                 Expanded(
                   child: _buildBodyByState(viewModel),
                 ),
@@ -399,11 +397,9 @@ class _BudgetScreenState extends State<BudgetScreen> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 112),
             children: [
-              // Kartu Ringkasan Utama Bulanan (rounded-2xl)
               _MonthlySummaryCard(viewModel: viewModel),
               const SizedBox(height: 18),
 
-              // Header Daftar Kategori
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -426,7 +422,6 @@ class _BudgetScreenState extends State<BudgetScreen> {
               ),
               const SizedBox(height: 10),
 
-              // Daftar Kartu Kategori (rounded-xl)
               for (final summary in viewModel.summaries) ...[
                 _BudgetCategoryCard(
                   summary: summary,
@@ -440,7 +435,6 @@ class _BudgetScreenState extends State<BudgetScreen> {
 
               const SizedBox(height: 8),
 
-              // Tombol Utama Halaman: + Tambah Anggaran
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton.icon(
@@ -611,7 +605,6 @@ class _MonthlySummaryCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Grid 2x2 Metrik Utama Bulanan
           Row(
             children: [
               Expanded(
@@ -663,7 +656,6 @@ class _MonthlySummaryCard extends StatelessWidget {
           ),
           const SizedBox(height: 16),
 
-          // Progress Bar Utama Tebal
           ClipRRect(
             borderRadius: BorderRadius.circular(999),
             child: LinearProgressIndicator(
@@ -834,7 +826,6 @@ class _BudgetCategoryCard extends StatelessWidget {
                   ],
                 ),
               ),
-              // Badge Kondisi
               Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 10,
@@ -857,7 +848,6 @@ class _BudgetCategoryCard extends StatelessWidget {
           ),
           const SizedBox(height: 12),
 
-          // Progress Bar Tebal per Kategori
           ClipRRect(
             borderRadius: BorderRadius.circular(999),
             child: LinearProgressIndicator(
@@ -869,7 +859,6 @@ class _BudgetCategoryCard extends StatelessWidget {
           ),
           const SizedBox(height: 10),
 
-          // Baris Bawah: Persentase Terpakai + Tombol Edit & Hapus
           Row(
             children: [
               Text(

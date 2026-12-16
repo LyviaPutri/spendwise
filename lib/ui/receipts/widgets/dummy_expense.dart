@@ -5,7 +5,7 @@ class Expense {
   final String category;
   final String date;
   final String notes;
-  final String paymentMethod; // Tunai / GoPay / QRIS, dll
+  final String paymentMethod;
 
   const Expense({
     required this.id,
@@ -17,7 +17,6 @@ class Expense {
     required this.paymentMethod,
   });
 
-  // Format 25000 -> Rp25.000
   String get amountText {
     final s = amount.toString();
     final buf = StringBuffer();

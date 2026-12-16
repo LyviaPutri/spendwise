@@ -7,7 +7,7 @@ import '../../../data/services/receipt_file_service.dart';
 import '../../../data/services/receipt_validator.dart';
 
 class ReceiptEditScreen extends StatefulWidget {
-  final Receipt receipt; // DATA MASUK: struk yang mau diedit
+  final Receipt receipt;
 
   const ReceiptEditScreen({super.key, required this.receipt});
 
@@ -16,16 +16,15 @@ class ReceiptEditScreen extends StatefulWidget {
 }
 
 class _ReceiptEditScreenState extends State<ReceiptEditScreen> {
-  late final TextEditingController _noteController; // STATE: isi catatan
-  String? _newPhotoPath; // STATE: foto baru yang dipilih (null = belum ganti)
-  bool _isSaving = false; // STATE: true saat proses simpan berjalan
+  late final TextEditingController _noteController;
+  String? _newPhotoPath;
+  bool _isSaving = false;
   final ImagePicker _picker = ImagePicker();
   final ReceiptRepository _repo = ReceiptRepository();
 
   @override
   void initState() {
     super.initState();
-    // Isi awal catatan = catatan lama
     _noteController = TextEditingController(text: widget.receipt.note);
   }
 
@@ -44,11 +43,9 @@ class _ReceiptEditScreenState extends State<ReceiptEditScreen> {
     );
   }
 
-  // EVENT: tombol "Ganti foto". Foto baru cuma ditampung dulu,
-  // baru disalin dan disimpan saat tombol Simpan ditekan.
   Future<void> _pickNewPhoto() async {
     final picked = await _picker.pickImage(source: ImageSource.gallery);
-    if (picked == null) return; // dibatalkan
+    if (picked == null) return;
 
     final check = await ReceiptValidator.filterValid([picked]);
     if (!mounted) return;
@@ -59,26 +56,22 @@ class _ReceiptEditScreenState extends State<ReceiptEditScreen> {
     setState(() => _newPhotoPath = check.validPaths.first);
   }
 
-  // EVENT: tombol "Simpan Perubahan"
   Future<void> _save() async {
     setState(() => _isSaving = true);
 
     final oldPath = widget.receipt.imagePath;
     String finalPath = oldPath;
 
-    // 1. Kalau ganti foto: salin foto baru ke folder aplikasi
     if (_newPhotoPath != null) {
       finalPath = await ReceiptFileService.copyToAppDir(_newPhotoPath!);
     }
 
-    // 2. Update database (path + catatan)
     await _repo.updateReceipt(
       widget.receipt.id!,
       finalPath,
       _noteController.text.trim(),
     );
 
-    // 3. Baru hapus file lama (hanya kalau fotonya diganti)
     if (_newPhotoPath != null) {
       try {
         final oldFile = File(oldPath);
@@ -87,13 +80,11 @@ class _ReceiptEditScreenState extends State<ReceiptEditScreen> {
     }
 
     if (!mounted) return;
-    // RESULT: kembali ke galeri sambil memberi tahu "sudah tersimpan"
     Navigator.pop(context, true);
   }
 
   @override
   Widget build(BuildContext context) {
-    // Tampilkan foto baru kalau ada, kalau belum tampilkan foto lama
     final shownPath = _newPhotoPath ?? widget.receipt.imagePath;
 
     return Scaffold(
@@ -152,7 +143,7 @@ class _ReceiptEditScreenState extends State<ReceiptEditScreen> {
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
-                onPressed: _isSaving ? null : _save, // disabled saat loading
+                onPressed: _isSaving ? null : _save,
                 child: _isSaving
                     ? const SizedBox(
                         height: 20,

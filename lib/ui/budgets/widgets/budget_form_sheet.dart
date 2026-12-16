@@ -10,7 +10,6 @@ import 'package:spendwise/ui/budgets/view_models/budget_viewmodel.dart';
 import 'package:spendwise/ui/budgets/widgets/budget_formatters.dart';
 import 'package:spendwise/utils/validators.dart';
 
-/// Bottom sheet form untuk Create (FR-15) dan Update (FR-17) batas anggaran.
 class BudgetFormSheet extends StatefulWidget {
   final String periodMonthYear;
   final BudgetLimit? existingBudget;
@@ -23,7 +22,6 @@ class BudgetFormSheet extends StatefulWidget {
     this.existingCategoryIds = const <int>{},
   });
 
-  /// Helper statis untuk membuka modal tambah/edit batas anggaran.
   static Future<bool?> show(
     BuildContext context, {
     required String periodMonthYear,
@@ -294,7 +292,6 @@ class _BudgetFormSheetState extends State<BudgetFormSheet> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // Drag handle
                     Center(
                       child: Container(
                         width: 40,
@@ -307,7 +304,6 @@ class _BudgetFormSheetState extends State<BudgetFormSheet> {
                     ),
                     const SizedBox(height: 16),
 
-                    // Judul Form & Tombol Tutup
                     Row(
                       children: [
                         Expanded(
@@ -345,7 +341,6 @@ class _BudgetFormSheetState extends State<BudgetFormSheet> {
                     ),
                     const SizedBox(height: 18),
 
-                    // Input 1: Pilihan Kategori
                     const Text(
                       'Kategori Pengeluaran',
                       style: TextStyle(
@@ -436,7 +431,6 @@ class _BudgetFormSheetState extends State<BudgetFormSheet> {
 
                     const SizedBox(height: 18),
 
-                    // Input 2: Nominal Batas Bulanan
                     const Text(
                       'Batas Maksimal Bulanan',
                       style: TextStyle(
@@ -501,7 +495,6 @@ class _BudgetFormSheetState extends State<BudgetFormSheet> {
                     ),
                     const SizedBox(height: 10),
 
-                    // Preset Nominal Cepat
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
@@ -535,7 +528,6 @@ class _BudgetFormSheetState extends State<BudgetFormSheet> {
 
                     const SizedBox(height: 22),
 
-                    // Tombol Simpan
                     ElevatedButton(
                       style: ElevatedButton.styleFrom(
                         backgroundColor: BudgetDesignTokens.brandBlue,

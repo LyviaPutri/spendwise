@@ -4,8 +4,6 @@ import 'package:spendwise/domain/models/budget_limit_model.dart';
 import 'package:spendwise/domain/models/category_model.dart';
 import 'package:spendwise/domain/models/expense_model.dart';
 
-/// Implementasi palsu (Fake) dari [BudgetRepository] untuk kebutuhan
-/// Unit Test & Widget Test Modul 3 tanpa ketergantungan SQLite/HTTP.
 class FakeBudgetRepository implements BudgetRepository {
   final List<BudgetLimit> _budgets = <BudgetLimit>[];
   final Map<String, CategorySpentMap> _spentByPeriod =
@@ -35,7 +33,6 @@ class FakeBudgetRepository implements BudgetRepository {
   int _nextId = 1;
   bool shouldThrowError = false;
 
-  /// Pencatat panggilan operasi untuk verifikasi perilaku repository di test.
   final List<BudgetLimit> savedBudgetsLog = <BudgetLimit>[];
   final List<BudgetLimit> updatedBudgetsLog = <BudgetLimit>[];
   final List<int> deletedIdsLog = <int>[];
@@ -53,7 +50,6 @@ class FakeBudgetRepository implements BudgetRepository {
     }
   }
 
-  /// Mengatur daftar pengeluaran periode sekaligus menyinkronkan peta total per kategori.
   void setExpensesForPeriod(String periodMonthYear, ExpenseList expenses) {
     _expensesByPeriod[periodMonthYear] = ExpenseList.from(expenses);
     final Map<int, double> totals = <int, double>{};

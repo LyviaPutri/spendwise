@@ -1,11 +1,10 @@
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
 
-// Hasil pemindaian satu foto struk
 class OcrResult {
-  final double? amount;    // nominal total hasil tebakan (null kalau tidak ketemu)
-  final String? merchant;  // nama toko hasil tebakan (null kalau tidak ketemu)
-  final String rawText;    // seluruh teks yang terbaca (untuk debug)
-  final int durationMs;    // lama proses, untuk cek target NFR-02 (<= 2 detik)
+  final double? amount;
+  final String? merchant;
+  final String rawText;
+  final int durationMs;
 
   const OcrResult({
     required this.amount,
@@ -16,8 +15,6 @@ class OcrResult {
 }
 
 class OcrService {
-  // Baca teks dari foto struk secara lokal (tanpa internet), lalu tebak
-  // nominal total dan nama toko.
   static Future<OcrResult> scan(String imagePath) async {
     final stopwatch = Stopwatch()..start();
 
@@ -26,7 +23,6 @@ class OcrService {
       final input = InputImage.fromFilePath(imagePath);
       final recognized = await recognizer.processImage(input);
 
-      // Semua baris beserta posisinya di foto
       final lines = recognized.blocks.expand((b) => b.lines).toList();
 
       stopwatch.stop();
@@ -37,22 +33,17 @@ class OcrService {
         durationMs: stopwatch.elapsedMilliseconds,
       );
     } finally {
-      // Wajib ditutup supaya memori model OCR dilepas
       await recognizer.close();
     }
   }
 
-  // Ubah teks seperti "25.000", "38,200", "25.000,00" jadi angka double
   static double? _parseAmount(String token) {
     var t = token;
-    // Kalau diakhiri 2 digit desimal (",00" atau ".00"), buang bagian itu
     t = t.replaceFirst(RegExp(r'[.,]\d{2}$'), '');
-    // Sisa titik dan koma dianggap pemisah ribuan
     t = t.replaceAll(RegExp(r'[.,]'), '');
     return double.tryParse(t);
   }
 
-  // Ambil semua angka "masuk akal" dari satu baris (100 s/d 100 juta)
   static List<double> _amountsIn(String line) {
     final result = <double>[];
     for (final m in RegExp(r'\d[\d.,]*').allMatches(line)) {
@@ -66,7 +57,6 @@ class OcrService {
 
   static bool _isTotalLine(String text) {
     final low = text.toLowerCase();
-    // "ota" + l/1/i: tetap cocok walau huruf T salah baca atau hilang
     final hasKeyword = RegExp(r'[o0]ta[l1i]').hasMatch(low) ||
         low.contains('jumlah') ||
         low.contains('tagihan');
@@ -77,11 +67,10 @@ class OcrService {
     return hasKeyword && !excluded.any(low.contains);
   }
 
-  // Kemiringan foto: nilai tengah dari kemiringan semua baris
   static double _slope(List<TextLine> lines) {
     final slopes = <double>[];
     for (final line in lines) {
-      final p = line.cornerPoints; // 0 = kiri atas, 1 = kanan atas
+      final p = line.cornerPoints;
       final width = p[1].x - p[0].x;
       if (width > 0) slopes.add((p[1].y - p[0].y) / width);
     }
@@ -90,15 +79,13 @@ class OcrService {
     return slopes[slopes.length ~/ 2];
   }
 
-  // Cari angka yang sebaris (sejajar) di sebelah kanan label
   static List<double> _amountsBeside(
       TextLine label, List<TextLine> lines, double slope) {
-    // Posisi tinggi baris setelah kemiringan "diluruskan"
     double rowY(TextLine l) =>
         l.boundingBox.center.dy - slope * l.boundingBox.center.dx;
 
     final p = label.cornerPoints;
-    var bestDiff = (p[3].y - p[0].y) * 0.7; // toleransi dari tinggi huruf
+    var bestDiff = (p[3].y - p[0].y) * 0.7;
     var best = <double>[];
 
     for (final other in lines) {
@@ -116,7 +103,6 @@ class OcrService {
   static double? _findTotal(List<TextLine> lines) {
     final slope = _slope(lines);
 
-    // 1. Cari baris TOTAL, angkanya bisa di baris itu atau di sebelah kanannya
     final found = <double>[];
     for (final line in lines) {
       if (!_isTotalLine(line.text)) continue;
@@ -125,7 +111,6 @@ class OcrService {
       found.addAll(amounts);
     }
 
-        // 2. Cadangan: ambil angka terbesar yang berformat uang (ada titik/koma ribuan)
     if (found.isEmpty) {
       final money = RegExp(r'\d{1,3}([.,]\d{3})+');
       for (final line in lines) {
@@ -134,13 +119,12 @@ class OcrService {
         }
       }
     }
-    
+
     if (found.isEmpty) return null;
     found.sort();
     return found.last;
   }
 
-  // Nama toko biasanya ada di baris paling atas dan berupa huruf
   static String? _findMerchant(List<TextLine> lines) {
     for (final line in lines.take(5)) {
       final letters = RegExp(r'[A-Za-z]').allMatches(line.text).length;

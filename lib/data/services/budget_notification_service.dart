@@ -10,9 +10,6 @@ import 'package:spendwise/ui/budgets/widgets/budget_formatters.dart';
 import 'package:spendwise/ui/budgets/widgets/budget_screen.dart';
 import 'package:spendwise/ui/budgets/widgets/budget_warning_modal.dart';
 
-/// Service notifikasi lokal khusus Modul 3 menggunakan channel
-/// `spendwise_budget_warning` (FR-21) dan routing payload `budget_alert`
-/// melalui `navigatorKey` dari `lib/app.dart` tanpa mengubah file bersama tim.
 class BudgetNotificationService {
   BudgetNotificationService._();
 
@@ -29,8 +26,6 @@ class BudgetNotificationService {
 
   bool _isInitialized = false;
 
-  /// Memastikan channel lokal `spendwise_budget_warning` siap digunakan
-  /// (dipanggil otomatis secara lazy saat notifikasi pertama kali dikirim).
   Future<void> ensureInitialized() async {
     if (_isInitialized) return;
     _isInitialized = true;
@@ -84,8 +79,6 @@ class BudgetNotificationService {
     }
   }
 
-  /// Menampilkan notifikasi lokal peringatan anggaran pada channel
-  /// `spendwise_budget_warning` ketika pemakaian mencapai >= 80% atau >= 100%.
   Future<void> showBudgetThresholdNotification(
     BudgetThresholdAlert alert,
   ) async {
@@ -153,9 +146,6 @@ class BudgetNotificationService {
     }
   }
 
-  /// Menangani ketukan pada notifikasi lokal `budget_alert` dengan membuka
-  /// Layar Anggaran (`BudgetScreen`) & modal peringatan terkait melalui
-  /// `navigatorKey` milik `lib/app.dart`.
   void handleBudgetNotificationTap(Map<String, dynamic> payload) {
     final NavigatorState? navigator = navigatorKey.currentState;
     final BuildContext? context = navigatorKey.currentContext;

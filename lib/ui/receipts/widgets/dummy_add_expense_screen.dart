@@ -1,7 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 
-// LAYAR TIRUAN (alat tes). Nama parameternya sama dengan AddExpenseScreen Febi.
 class DummyAddExpenseScreen extends StatefulWidget {
   final double? initialAmount;
   final String? initialMerchant;
@@ -44,7 +43,6 @@ class _DummyAddExpenseScreenState extends State<DummyAddExpenseScreen> {
   @override
   void initState() {
     super.initState();
-    // AUTO-FILL dari hasil scan, semuanya tetap bisa diedit
     _amountController = TextEditingController(
         text: widget.initialAmount?.toStringAsFixed(0) ?? '');
     _merchantController =
@@ -72,7 +70,6 @@ class _DummyAddExpenseScreenState extends State<DummyAddExpenseScreen> {
   }
 
   void _save() {
-    // Tiruan: belum menyimpan ke database
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text('(Tiruan) Rp${_amountController.text}, '

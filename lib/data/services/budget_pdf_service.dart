@@ -12,7 +12,6 @@ import 'package:spendwise/domain/models/expense_model.dart';
 import 'package:spendwise/ui/budgets/view_models/budget_viewmodel.dart';
 import 'package:spendwise/ui/budgets/widgets/budget_formatters.dart';
 
-/// Pilihan cakupan isi laporan PDF pada Layar A-06 (FR-20).
 enum PdfReportContentType {
   allTransactions,
   byCategory,
@@ -43,7 +42,6 @@ extension PdfReportContentTypeX on PdfReportContentType {
   }
 }
 
-/// Hasil pembuatan & penyimpanan file PDF lokal.
 class GeneratedBudgetPdfResult {
   final File file;
   final Uint8List bytes;
@@ -58,8 +56,6 @@ class GeneratedBudgetPdfResult {
   String get filePath => file.path;
 }
 
-/// Service khusus penyusunan dokumen PDF rekapitulasi anggaran & pengeluaran
-/// serta penyimpanannya ke penyimpanan lokal perangkat (FR-20).
 class BudgetPdfService {
   const BudgetPdfService();
 
@@ -72,7 +68,6 @@ class BudgetPdfService {
   static const PdfColor _redPdf = PdfColor.fromInt(0xFFEF4444);
   static const PdfColor _greenPdf = PdfColor.fromInt(0xFF22C55E);
 
-  /// Menyusun byte dokumen PDF A4 sesuai filter periode dan jenis isi laporan.
   Future<Uint8List> buildReportBytes({
     required String periodTitle,
     required String periodFileSlug,
@@ -168,7 +163,6 @@ class BudgetPdfService {
     return doc.save();
   }
 
-  /// Membuat dan menyimpan file `.pdf` ke folder dokumen lokal perangkat.
   Future<GeneratedBudgetPdfResult> exportAndSavePdf({
     required String periodTitle,
     required String periodFileSlug,
@@ -225,7 +219,6 @@ class BudgetPdfService {
     );
   }
 
-  /// Membuka lembar sistem Android/iOS untuk membagikan atau melihat file PDF.
   Future<void> shareOrPreviewPdf(GeneratedBudgetPdfResult result) async {
     await Printing.sharePdf(
       bytes: result.bytes,
@@ -547,7 +540,6 @@ class BudgetPdfService {
     );
   }
 
-  /// Helper warna status opsional jika dibutuhkan pada pengembangan lanjutan.
   PdfColor resolveStatusPdfColor(BudgetThresholdStatus status) {
     switch (status) {
       case BudgetThresholdStatus.safe:

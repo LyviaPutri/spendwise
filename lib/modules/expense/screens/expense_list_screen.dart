@@ -38,7 +38,6 @@ class _ExpenseListScreenState extends State<ExpenseListScreen> {
     'Lainnya',
   ];
 
-  // Filter Time
   String _selectedTimeFilter = 'Semua';
   final List<String> _timeFilters = [
     'Semua',

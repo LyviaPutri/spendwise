@@ -15,9 +15,9 @@ class ReceiptGalleryScreen extends StatefulWidget {
 
 class _ReceiptGalleryScreenState extends State<ReceiptGalleryScreen> {
     final ReceiptRepository _repo = ReceiptRepository();
-  List<Receipt> _receipts = []; 
+  List<Receipt> _receipts = [];
   bool _isLoading = true;
-    bool _openedTarget = false;       
+    bool _openedTarget = false;
 
   @override
   void initState() {
@@ -49,7 +49,6 @@ class _ReceiptGalleryScreenState extends State<ReceiptGalleryScreen> {
     );
   }
 
-  // Foto yang file-nya hilang tidak bikin app error
   Widget _buildImage(String path, {BoxFit fit = BoxFit.cover}) {
     return Image.file(
       File(path),
@@ -60,7 +59,6 @@ class _ReceiptGalleryScreenState extends State<ReceiptGalleryScreen> {
     );
   }
 
-  // FR-12: buka layar Edit (ganti foto + ubah catatan)
   Future<void> _openEdit(Receipt r) async {
     final saved = await Navigator.push<bool>(
       context,
@@ -68,7 +66,7 @@ class _ReceiptGalleryScreenState extends State<ReceiptGalleryScreen> {
     );
     if (!mounted) return;
     if (saved == true) {
-      await _loadReceipts(); // baca ulang supaya foto/catatan baru tampil
+      await _loadReceipts();
       if (!mounted) return;
       _showMessage('Struk berhasil diperbarui');
     }
@@ -143,7 +141,7 @@ class _ReceiptGalleryScreenState extends State<ReceiptGalleryScreen> {
                   ),
                   TextButton.icon(
                     onPressed: () {
-                      Navigator.pop(context); 
+                      Navigator.pop(context);
                       _confirmDelete(r);
                     },
                     icon: const Icon(Icons.delete, color: Colors.red),

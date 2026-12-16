@@ -6,7 +6,6 @@ void main() {
   runApp(const MaterialApp(
     debugShowCheckedModeBanner: false,
     home: ExpenseDetailScreen(
-      // Data dummy: nanti diganti data dari modul pengeluaran
       expense: Expense(
         id: 1,
         merchant: 'Indomaret',

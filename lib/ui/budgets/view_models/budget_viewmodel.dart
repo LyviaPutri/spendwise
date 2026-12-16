@@ -11,7 +11,6 @@ import 'package:spendwise/domain/models/expense_model.dart';
 import 'package:spendwise/domain/use_cases/calculate_budget_usage_use_case.dart';
 import 'package:spendwise/data/services/budget_notification_service.dart';
 
-/// 4 status standar layar pemuat data SpendWise.
 enum BudgetUiState {
   loading,
   error,
@@ -19,13 +18,11 @@ enum BudgetUiState {
   data,
 }
 
-/// Tingkat peringatan ambang batas anggaran (FR-21).
 enum BudgetAlertLevel {
   warning80,
   exceeded100,
 }
 
-/// Tingkat intensitas pengeluaran harian pada Kalender Heatmap (FR-19).
 enum HeatmapIntensity {
   none,
   low,
@@ -33,8 +30,6 @@ enum HeatmapIntensity {
   high,
 }
 
-/// Model event peringatan yang siap dikonsumsi oleh modal A-04 maupun
-/// notifikasi lokal channel `spendwise_budget_warning`.
 class BudgetThresholdAlert {
   final int budgetId;
   final int categoryId;
@@ -63,7 +58,6 @@ class BudgetThresholdAlert {
       : BudgetThresholdStatus.nearLimit.label;
 }
 
-/// Ringkasan pengeluaran harian untuk satu tanggal pada Kalender Heatmap (A-05).
 class DailySpendingSummary {
   final DateTime date;
   final int day;
@@ -86,7 +80,6 @@ class DailySpendingSummary {
   bool get hasSpending => totalAmount > 0.0;
 }
 
-/// Ringkasan total pengeluaran per kategori untuk grafik Top Spending (A-05).
 class CategorySpendingSummary {
   final int categoryId;
   final String categoryName;
@@ -121,8 +114,6 @@ typedef ExpensesByPeriodLoader = Future<ExpenseList> Function(
 );
 typedef CategoriesLoader = Future<CategoryModelList> Function();
 
-/// ViewModel untuk Modul 3 (Batas Anggaran & Visual Analitik).
-/// Mengikuti alur MVVM: View -> BudgetViewModel -> BudgetRepository -> DbHelper.
 class BudgetViewModel extends ChangeNotifier {
   final BudgetRepository _repository;
   final CalculateBudgetUsageUseCase _calculateUsageUseCase;
@@ -160,7 +151,6 @@ class BudgetViewModel extends ChangeNotifier {
     }
   }
 
-  /// Helper pemformat `DateTime` menjadi periode standar `YYYY-MM`.
   static String formatPeriodMonthYear(DateTime date) {
     final String year = date.year.toString().padLeft(4, '0');
     final String month = date.month.toString().padLeft(2, '0');
@@ -178,15 +168,9 @@ class BudgetViewModel extends ChangeNotifier {
     return formatPeriodMonthYear(shifted);
   }
 
-  // ---------------------------------------------------------------------------
-  // STATE UTAMA LAYAR (4 STATUS: loading, error, empty, data)
-  // ---------------------------------------------------------------------------
-
   BudgetUiState _state = BudgetUiState.loading;
   BudgetUiState get state => _state;
 
-  /// Status khusus layar Analitik A-05 (bergantung pada ada/tidaknya transaksi
-  /// pada periode aktif, meski batas anggaran belum diatur).
   BudgetUiState get analyticsState {
     if (_state == BudgetUiState.loading) return BudgetUiState.loading;
     if (_state == BudgetUiState.error) return BudgetUiState.error;
@@ -234,10 +218,6 @@ class BudgetViewModel extends ChangeNotifier {
   bool _isSubmitting = false;
   bool get isSubmitting => _isSubmitting;
 
-  // ---------------------------------------------------------------------------
-  // AGREGASI RINGKASAN PERIODE AKTIF (UNTUK HEADER A-03 & KARTU METRIK A-05)
-  // ---------------------------------------------------------------------------
-
   double get totalMonthlyLimit => _overview?.totalBudgetLimit ?? 0.0;
 
   double get totalMonthlySpent => _overview?.totalBudgetedSpent ?? 0.0;
@@ -246,8 +226,6 @@ class BudgetViewModel extends ChangeNotifier {
 
   int get periodTransactionCount => _periodExpenses.length;
 
-  /// Persentase selisih pengeluaran periode aktif dibanding bulan sebelumnya.
-  /// Bernilai `null` jika bulan sebelumnya belum memiliki transaksi (`0`).
   double? get expenseChangePercentage {
     if (_previousMonthTotalExpenses <= 0.0) return null;
     return ((totalAllExpenses - _previousMonthTotalExpenses) /
@@ -278,10 +256,8 @@ class BudgetViewModel extends ChangeNotifier {
     return remaining < 0.0 ? 0.0 : remaining;
   }
 
-  /// Persentase pemakaian total pada periode aktif (skala 0.0 - 100.0+).
   double get totalUsagePercentage => _overview?.overallUsagePercentage ?? 0.0;
 
-  /// Rasio 0.0 - 1.0 untuk progress bar utama di Layar A-03.
   double get overallProgressRatio => _overview?.overallProgressRatio ?? 0.0;
 
   bool get hasWarningOrExceeded => _activeAlerts.isNotEmpty;
@@ -292,12 +268,6 @@ class BudgetViewModel extends ChangeNotifier {
   BudgetSummaryList get exceededSummaries =>
       _summaries.where((s) => s.isLimitReached).toList(growable: false);
 
-  // ---------------------------------------------------------------------------
-  // LOAD, CHANGE PERIOD & RECALCULATE (FR-16, FR-19 & SINKRONISASI TRANSAKSI)
-  // ---------------------------------------------------------------------------
-
-  /// Mengubah periode `YYYY-MM` aktif dan langsung memuat ulang data anggaran
-  /// serta analitik visual.
   Future<void> changePeriod(String newPeriodMonthYear) async {
     final String normalized = newPeriodMonthYear.trim();
     if (normalized.isEmpty || normalized == _selectedPeriod) return;
@@ -305,8 +275,6 @@ class BudgetViewModel extends ChangeNotifier {
     await loadBudgets();
   }
 
-  /// Memuat daftar batas anggaran, pengeluaran periode aktif, dan data analitik
-  /// pada [_selectedPeriod].
   Future<void> loadBudgets({bool showLoading = true}) async {
     if (showLoading) {
       _state = BudgetUiState.loading;
@@ -315,7 +283,6 @@ class BudgetViewModel extends ChangeNotifier {
     }
 
     try {
-      // Coba sinkronisasi data tertunda secara non-blocking saat online.
       try {
         await _repository.syncPendingBudgets();
       } catch (syncError, syncStack) {
@@ -334,7 +301,6 @@ class BudgetViewModel extends ChangeNotifier {
       final ExpenseList expenses = await _loadExpenses(_selectedPeriod);
       final CategoryModelList categories = await _loadCategories();
 
-      // Ambil total pengeluaran bulan sebelumnya untuk badge perbandingan A-05.
       final String prevPeriod = _shiftPeriodMonth(_selectedPeriod, -1);
       double prevTotal = 0.0;
       try {
@@ -423,8 +389,6 @@ class BudgetViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Dipanggil setelah transaksi pengeluaran baru disimpan, diubah, atau dihapus
-  /// untuk menghitung ulang anggaran & grafik analitik.
   Future<void> recalculateAfterExpenseChange({
     String? affectedPeriodMonthYear,
   }) async {
@@ -436,7 +400,6 @@ class BudgetViewModel extends ChangeNotifier {
     await loadBudgets(showLoading: false);
   }
 
-  /// Menyusun agregasi harian untuk Kalender Heatmap (FR-19).
   DailySpendingList _buildDailyHeatmapSummaries(
     String periodMonthYear,
     ExpenseList expenses,
@@ -511,7 +474,6 @@ class BudgetViewModel extends ChangeNotifier {
     return result;
   }
 
-  /// Menyusun daftar Top Spending per kategori yang diurutkan dari terbesar.
   CategorySpendingList _buildCategorySpendingBreakdown(
     ExpenseList expenses,
     CategoryModelList categories,
@@ -569,7 +531,6 @@ class BudgetViewModel extends ChangeNotifier {
     return list;
   }
 
-  /// Mengevaluasi ambang batas 80% dan 100% sesuai FR-21.
   Future<void> _evaluateThresholdAlert({
     required BudgetSummary summary,
     required BudgetAlertList currentAlerts,
@@ -625,16 +586,11 @@ class BudgetViewModel extends ChangeNotifier {
     }
   }
 
-  /// Menandai bahwa modal peringatan A-04 / notifikasi lokal sudah ditampilkan.
   void consumePendingModalAlerts() {
     if (_pendingModalAlerts.isEmpty) return;
     _pendingModalAlerts = const <BudgetThresholdAlert>[];
     notifyListeners();
   }
-
-  // ---------------------------------------------------------------------------
-  // CREATE, UPDATE, DELETE BATAS ANGGARAN (FR-15, FR-17, FR-18)
-  // ---------------------------------------------------------------------------
 
   Future<bool> saveBudget({
     required int categoryId,

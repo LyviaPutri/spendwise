@@ -8,8 +8,6 @@ import 'package:spendwise/data/repositories/budget_repository.dart';
 import 'package:spendwise/data/services/db_helper.dart';
 import 'package:spendwise/domain/models/budget_limit_model.dart';
 
-/// Implementasi Repository Batas Anggaran dengan arsitektur Offline-First
-/// (SQLite lokal sebagai sumber utama + sinkronisasi REST API PHP/MySQL).
 class BudgetRepositoryImpl implements BudgetRepository {
   final DbHelper _dbHelper;
   final http.Client Function() _clientFactory;
@@ -97,8 +95,6 @@ class BudgetRepositoryImpl implements BudgetRepository {
     return _dbHelper.getUnsyncedBudgetLimits();
   }
 
-  /// Sinkronisasi seluruh data batas anggaran yang tertunda (`is_synced = 0`)
-  /// ke backend REST API PHP + MySQL (FR-23).
   @override
   Future<void> syncPendingBudgets() async {
     final BudgetLimitList pendingList = await getUnsyncedBudgets();
@@ -134,7 +130,6 @@ class BudgetRepositoryImpl implements BudgetRepository {
             )
             .timeout(AppConfig.requestTimeout);
 
-        // Selalu periksa statusCode sebelum json.decode
         if (response.statusCode == 200 || response.statusCode == 201) {
           final dynamic decoded = json.decode(response.body);
           final bool isSuccess =
@@ -142,10 +137,8 @@ class BudgetRepositoryImpl implements BudgetRepository {
 
           if (isSuccess) {
             if (item.isDeleted) {
-              // Hapus permanen di SQLite setelah server sukses menghapus
               await _dbHelper.hardDeleteBudgetLimit(localId);
             } else {
-              // Tandai sudah tersinkronisasi (`is_synced = 1`)
               await _dbHelper.markBudgetLimitSynced(localId);
             }
           }
@@ -168,7 +161,6 @@ class BudgetRepositoryImpl implements BudgetRepository {
         );
       }
     } finally {
-      // Selalu tutup http.Client di blok finally
       client.close();
     }
   }

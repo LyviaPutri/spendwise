@@ -13,7 +13,6 @@ import 'package:spendwise/ui/budgets/view_models/budget_viewmodel.dart';
 import 'package:spendwise/ui/budgets/widgets/budget_formatters.dart';
 import 'package:spendwise/ui/budgets/widgets/budget_warning_modal.dart';
 
-/// Pilihan filter periode laporan PDF pada Layar A-06 (FR-20).
 enum PdfReportPeriodFilter {
   currentMonth,
   previousMonth,
@@ -48,7 +47,6 @@ class _ReportPreviewSnapshot {
   int get transactionCount => expenses.length;
 }
 
-/// Layar A-06: Ekspor Laporan Rekapitulasi PDF (FR-20).
 class BudgetExportPdfScreen extends StatefulWidget {
   final BudgetPdfService pdfService;
   final VoidCallback? onLihatPengeluaran;
@@ -146,7 +144,6 @@ class _BudgetExportPdfScreenState extends State<BudgetExportPdfScreen> {
           _isLoadingPreviewData = false;
         });
       } else {
-        // Semua Transaksi lintas seluruh periode yang ada
         final List<dynamic> rawRows = await db.getExpenses();
         final List<ExpenseModel> allExpenses = rawRows
             .map(
@@ -422,7 +419,6 @@ class _BudgetExportPdfScreenState extends State<BudgetExportPdfScreen> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 32),
               children: [
-                // 1. Card Filter Periode Laporan (rounded-xl)
                 _FilterSectionCard(
                   title: 'Periode Laporan',
                   child: Column(
@@ -458,7 +454,6 @@ class _BudgetExportPdfScreenState extends State<BudgetExportPdfScreen> {
                 ),
                 const SizedBox(height: 14),
 
-                // 2. Card Filter Isi Laporan (rounded-xl)
                 _FilterSectionCard(
                   title: 'Isi Laporan',
                   child: Column(
@@ -491,7 +486,6 @@ class _BudgetExportPdfScreenState extends State<BudgetExportPdfScreen> {
                 ),
                 const SizedBox(height: 14),
 
-                // 3. Card Pratinjau Laporan (rounded-xl)
                 _ReportPreviewCard(
                   snapshot: snapshot,
                   contentType: _selectedContentType,
@@ -499,7 +493,6 @@ class _BudgetExportPdfScreenState extends State<BudgetExportPdfScreen> {
                 ),
                 const SizedBox(height: 16),
 
-                // 4. Privacy Footer
                 const Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
@@ -522,7 +515,6 @@ class _BudgetExportPdfScreenState extends State<BudgetExportPdfScreen> {
                 ),
                 const SizedBox(height: 14),
 
-                // 5. Tombol Utama Halaman: Primary Blue ↗ Ekspor PDF
                 SizedBox(
                   width: double.infinity,
                   child: ElevatedButton.icon(
@@ -560,7 +552,6 @@ class _BudgetExportPdfScreenState extends State<BudgetExportPdfScreen> {
                   ),
                 ),
 
-                // Kartu Informasi File Terakhir yang Berhasil Diekspor
                 if (_lastExportResult != null) ...[
                   const SizedBox(height: 12),
                   _ExportedFileSuccessBanner(

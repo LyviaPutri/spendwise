@@ -93,11 +93,9 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // Modal peringatan otomatis (A-04) muncul karena pemakaian 85%
         expect(find.text('Peringatan Anggaran'), findsOneWidget);
         expect(find.text('Kelola Anggaran'), findsOneWidget);
 
-        // Tutup modal peringatan untuk memverifikasi daftar anggaran di layar utama
         await tester.tap(find.text('Kelola Anggaran'));
         await tester.pumpAndSettle();
 

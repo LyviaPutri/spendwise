@@ -7,7 +7,6 @@ import 'package:spendwise/domain/models/expense_model.dart';
 class NotificationHandler {
   static const MethodChannel _channel = MethodChannel('spendwise/notifikasi');
 
-  // Variabel untuk menyimpan histori notifikasi terakhir (Anti-Duplikat)
   static String _lastNotificationText = "";
   static DateTime? _lastNotificationTime;
 
@@ -29,7 +28,6 @@ class NotificationHandler {
             );
           }
 
-          // Pengecekan Anti-Duplikat (Mencegah input ganda dalam jeda 5 detik)
           final DateTime now = DateTime.now();
           if (text == _lastNotificationText && _lastNotificationTime != null) {
             if (now.difference(_lastNotificationTime!).inSeconds < 5) {
@@ -39,12 +37,11 @@ class NotificationHandler {
                   name: 'spendwise.gopay_handler',
                 );
               }
-              return; // Hentikan eksekusi di sini agar tidak tersimpan ganda
+              return;
             }
           }
 
           if (pack == 'com.gojek.app' || pack == 'com.gojek.gopay') {
-            // 1. PERBAIKAN REGEX NOMINAL: Menangkap angka berapa pun (besar/kecil) di belakang Rp
             final RegExp nominalRegex = RegExp(r'Rp\s?([\d\.]+)');
             final Match? nominalMatch = nominalRegex.firstMatch(text);
 
@@ -52,28 +49,22 @@ class NotificationHandler {
               _lastNotificationText = text;
               _lastNotificationTime = now;
 
-              // Membersihkan titik pemisah ribuan agar bisa di-parse menjadi double
               final String nominalString =
                   nominalMatch.group(1)!.replaceAll('.', '');
               final double amount = double.tryParse(nominalString) ?? 0.0;
 
-              // 2. PERBAIKAN REGEX MERCHANT/PENERIMA
               String merchantName = "GoPay Merchant";
 
-              // Skenario A: Untuk transaksi belanja / pembayaran (biasanya pakai "ke X sebesar")
               final RegExp merchantRegexPay = RegExp(r'ke\s(.*?)\ssebesar');
               final Match? matchPay = merchantRegexPay.firstMatch(text);
 
-              // Skenario B: Untuk transfer antar teman (P2P) ("transfer RpX ke [Nama].")
               final RegExp merchantRegexTransfer = RegExp(r'ke\s([^.]+)');
               final Match? matchTransfer = merchantRegexTransfer.firstMatch(text);
 
-              // Cek skenario A dulu, kalau gagal, pakai skenario B
               if (matchPay != null) {
                 merchantName = matchPay.group(1)!.trim();
               } else if (matchTransfer != null) {
                 merchantName = matchTransfer.group(1)!.trim();
-                // Opsional: Hapus kata "Lyvia Putri Lestari" agar murni nama saja kalau ada sisa teks aneh
               }
 
               if (kDebugMode) {
@@ -83,9 +74,8 @@ class NotificationHandler {
                 );
               }
 
-              // Menyimpan data
               final newExpense = ExpenseModel(
-                categoryId: 5, // Lainnya
+                categoryId: 5,
                 amount: amount,
                 expenseDate: DateTime.now().toIso8601String(),
                 notes: 'Otomatis dari GoPay',

@@ -4,8 +4,8 @@ import 'package:spendwise/ui/receipts/widgets/dummy_expense.dart';
 import 'package:spendwise/domain/models/receipt_model.dart';
 
 class ReceiptReviewScreen extends StatefulWidget {
-  final List<String> imagePaths; // DATA MASUK 1: daftar path foto
-  final Expense expense;         // DATA MASUK 2: transaksi terkait
+  final List<String> imagePaths;
+  final Expense expense;
 
   const ReceiptReviewScreen({
     super.key,
@@ -18,9 +18,8 @@ class ReceiptReviewScreen extends StatefulWidget {
 }
 
 class _ReceiptReviewScreenState extends State<ReceiptReviewScreen> {
-  // STATE: satu controller catatan untuk setiap foto (urutan sama dengan imagePaths)
   late final List<TextEditingController> _noteControllers;
-  bool _isSaving = false; // STATE: true saat proses simpan berjalan
+  bool _isSaving = false;
 
   @override
   void initState() {
@@ -40,13 +39,12 @@ class _ReceiptReviewScreenState extends State<ReceiptReviewScreen> {
   }
 
   Future<void> _save() async {
-    setState(() => _isSaving = true); // FEEDBACK: loading
-    await Future.delayed(const Duration(seconds: 1)); // simulasi proses simpan
+    setState(() => _isSaving = true);
+    await Future.delayed(const Duration(seconds: 1));
     if (!mounted) return;
 
     final now = DateTime.now();
 
-    // Satu Receipt per foto, dengan catatannya masing-masing
     final receipts = List.generate(widget.imagePaths.length, (i) {
       return Receipt(
         expenseId: widget.expense.id,
@@ -56,7 +54,6 @@ class _ReceiptReviewScreenState extends State<ReceiptReviewScreen> {
       );
     });
 
-    // RESULT: kembali ke Detail sambil membawa daftar Receipt
     Navigator.pop(context, receipts);
   }
 
@@ -76,7 +73,6 @@ class _ReceiptReviewScreenState extends State<ReceiptReviewScreen> {
                 style: const TextStyle(fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
 
-            // Daftar foto, masing-masing punya kolom catatan sendiri
             Expanded(
               child: ListView.builder(
                 itemCount: widget.imagePaths.length,
@@ -119,7 +115,7 @@ class _ReceiptReviewScreenState extends State<ReceiptReviewScreen> {
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
-                onPressed: _isSaving ? null : _save, // disabled saat loading
+                onPressed: _isSaving ? null : _save,
                 child: _isSaving
                     ? const SizedBox(
                         height: 20,

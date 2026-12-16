@@ -1,19 +1,14 @@
-/// Model domain untuk tabel `budget_limits` pada Modul 3 SpendWise.
-///
-/// Menyimpan batas anggaran bulanan per kategori dan periode (`YYYY-MM`),
-/// status pengiriman peringatan 80% (`alert_80_sent`), serta metadata
-/// sinkronisasi offline-first (`is_synced`, `updated_at`, `is_deleted`).
+
 class BudgetLimit {
   final int? id;
   final int categoryId;
   final double monthlyLimit;
-  final String periodMonthYear; // Format wajib: YYYY-MM (contoh: 2026-09)
+  final String periodMonthYear;
   final bool alert80Sent;
   final bool isSynced;
-  final String? updatedAt; // ISO-8601
+  final String? updatedAt;
   final bool isDeleted;
 
-  // Metadata opsional hasil JOIN dengan tabel `categories`
   final String? categoryName;
   final String? categoryIcon;
   final String? categoryColor;
@@ -32,9 +27,6 @@ class BudgetLimit {
     this.categoryColor,
   });
 
-  /// Konversi dari baris SQLite (`Map<String, dynamic>`) atau JSON REST API.
-  /// Aman terhadap variasi tipe angka (`int`, `double`, `String` decimal MySQL)
-  /// dan variasi boolean (`0`/`1`, `true`/`false`, `"0"`/`"1"`).
   factory BudgetLimit.fromJson(Map<String, dynamic> json) {
     return BudgetLimit(
       id: _parseNullableInt(json['id']),
@@ -51,7 +43,6 @@ class BudgetLimit {
     );
   }
 
-  /// Serialisasi ke payload JSON untuk sinkronisasi ke REST API PHP/MySQL.
   Map<String, dynamic> toJson() {
     return <String, dynamic>{
       'id': id,
@@ -65,7 +56,6 @@ class BudgetLimit {
     };
   }
 
-  /// Serialisasi khusus baris tabel SQLite (`INTEGER` 0/1 untuk kolom boolean).
   Map<String, dynamic> toSqliteMap({bool includeId = false}) {
     final map = <String, dynamic>{
       'category_id': categoryId,

@@ -355,10 +355,6 @@ class DbHelper {
     return rows.map((row) => ExpenseModel.fromJson(row)).toList();
   }
 
-  // ===========================================================================
-  // MODUL 3: BATAS ANGGARAN BULANAN PER KATEGORI (budget_limits)
-  // ===========================================================================
-
   Future<int> insertBudgetLimit(
     BudgetLimit budget, {
     bool isSynced = false,

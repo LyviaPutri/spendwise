@@ -278,11 +278,9 @@ class _BudgetAnalyticsScreenState extends State<BudgetAnalyticsScreen> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
             children: [
-              // 1. Top Info Bar (Metric Card rounded-2xl)
               _TopSpendingMetricCard(viewModel: viewModel),
               const SizedBox(height: 16),
 
-              // 2. Kalender Heatmap Harian (FR-19)
               _DailyHeatmapCard(
                 periodMonthYear: viewModel.selectedPeriod,
                 periodOptions:
@@ -301,8 +299,6 @@ class _BudgetAnalyticsScreenState extends State<BudgetAnalyticsScreen> {
                 },
               ),
               const SizedBox(height: 16),
-
-              // 3. Doughnut Pie Chart Top Pengeluaran (fl_chart)
               _TopSpendingDoughnutCard(
                 categories: viewModel.topSpendingCategories,
                 touchedIndex: _touchedPieIndex,
@@ -314,8 +310,6 @@ class _BudgetAnalyticsScreenState extends State<BudgetAnalyticsScreen> {
                 },
               ),
               const SizedBox(height: 18),
-
-              // 4. Category Breakdown ListView
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -654,7 +648,6 @@ class _DailyHeatmapCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header: Judul + Dropdown Bulan & Tahun ("Sep 2026")
           Row(
             children: [
               const Expanded(
@@ -675,8 +668,6 @@ class _DailyHeatmapCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 14),
-
-          // Header Nama Hari (Sen - Min)
           Row(
             children: _weekdayLabels.map((String label) {
               return Expanded(
@@ -695,7 +686,6 @@ class _DailyHeatmapCard extends StatelessWidget {
           ),
           const SizedBox(height: 8),
 
-          // Grid Kalender Harian
           GridView.builder(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
@@ -753,7 +743,6 @@ class _DailyHeatmapCard extends StatelessWidget {
           ),
           const SizedBox(height: 14),
 
-          // Legenda: "Rendah" -> "Tinggi" dengan kotak berkode warna
           const Row(
             mainAxisAlignment: MainAxisAlignment.end,
             children: <Widget>[
@@ -786,7 +775,6 @@ class _DailyHeatmapCard extends StatelessWidget {
             ],
           ),
 
-          // Panel Rincian Harian saat Tanggal Diketuk
           if (selectedDaySummary != null) ...[
             const SizedBox(height: 14),
             _SelectedDayDetailBox(summary: selectedDaySummary!),
@@ -958,7 +946,6 @@ class _TopSpendingDoughnutCard extends StatelessWidget {
           const SizedBox(height: 16),
           Row(
             children: [
-              // Doughnut Pie Chart (fl_chart)
               SizedBox(
                 width: 156,
                 height: 156,
@@ -1013,7 +1000,6 @@ class _TopSpendingDoughnutCard extends StatelessWidget {
                         ),
                       ),
                     ),
-                    // Teks Metrik Tengah Doughnut
                     SizedBox(
                       width: 78,
                       child: Column(
@@ -1046,7 +1032,6 @@ class _TopSpendingDoughnutCard extends StatelessWidget {
               ),
               const SizedBox(width: 16),
 
-              // Legend Kategori Vertikal di Kanan
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-/// Design tokens warna resmi Modul 3 SpendWise.
 class BudgetDesignTokens {
   const BudgetDesignTokens._();
 
@@ -20,10 +19,9 @@ class BudgetDesignTokens {
   static const Color cardBackground = Color(0xFFFFFFFF);
   static const Color pageBackground = Color(0xFFF8FAFC);
 
-  static const double modalRadius = 16.0; // rounded-2xl
-  static const double cardRadius = 12.0; // rounded-xl
+  static const double modalRadius = 16.0;
+  static const double cardRadius = 12.0;
 
-  /// Palet warna Doughnut Chart Top Spending (Green, Orange, Blue, Purple, dll.).
   static const List<Color> chartPalette = <Color>[
     successGreen,
     warningOrange,
@@ -34,7 +32,6 @@ class BudgetDesignTokens {
   ];
 }
 
-/// Helper pemformatan mata uang, periode bulan, ikon, dan warna kategori.
 class BudgetFormatters {
   const BudgetFormatters._();
 
@@ -68,7 +65,6 @@ class BudgetFormatters {
     'Des',
   ];
 
-  /// Memformat nominal angka menjadi Rupiah tanpa desimal (contoh: `Rp1.420.000`).
   static String formatRupiah(double amount) {
     return NumberFormat.currency(
       locale: 'id',
@@ -77,7 +73,6 @@ class BudgetFormatters {
     ).format(amount);
   }
 
-  /// Mengubah string periode `'2026-09'` menjadi `'September 2026'`.
   static String formatPeriodLabel(String periodMonthYear) {
     final List<String> parts = periodMonthYear.trim().split('-');
     if (parts.length != 2) return periodMonthYear;
@@ -89,7 +84,6 @@ class BudgetFormatters {
     return '${_indonesianMonths[month - 1]} $year';
   }
 
-  /// Mengubah string periode `'2026-09'` menjadi `'Sep 2026'`.
   static String formatShortPeriodLabel(String periodMonthYear) {
     final List<String> parts = periodMonthYear.trim().split('-');
     if (parts.length != 2) return periodMonthYear;
@@ -101,7 +95,6 @@ class BudgetFormatters {
     return '${_shortIndonesianMonths[month - 1]} $year';
   }
 
-  /// Mengambil nama bulan saja dari `'2026-09'` (contoh: `'September'`).
   static String formatMonthOnly(String periodMonthYear) {
     final List<String> parts = periodMonthYear.trim().split('-');
     if (parts.length != 2) return periodMonthYear;
@@ -112,7 +105,6 @@ class BudgetFormatters {
     return _indonesianMonths[month - 1];
   }
 
-  /// Menggeser periode `YYYY-MM` sebanyak [monthDelta] bulan (mis. `-1` atau `+1`).
   static String shiftPeriodMonth(String periodMonthYear, int monthDelta) {
     final List<String> parts = periodMonthYear.trim().split('-');
     if (parts.length != 2) return periodMonthYear;
@@ -126,7 +118,6 @@ class BudgetFormatters {
     return '$y-$m';
   }
 
-  /// Memetakan `icon_name` dari tabel `categories` ke [IconData].
   static IconData resolveCategoryIcon(String? iconName) {
     switch (iconName) {
       case 'restaurant':
@@ -148,7 +139,6 @@ class BudgetFormatters {
     }
   }
 
-  /// Memetakan `color_hex` (mis. `'#F97316'`) menjadi [Color].
   static Color resolveCategoryColor(String? hexColor) {
     if (hexColor == null || hexColor.trim().isEmpty) {
       return BudgetDesignTokens.brandBlue;

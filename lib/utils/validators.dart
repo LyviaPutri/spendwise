@@ -1,8 +1,6 @@
-/// Kumpulan validator form terpusat untuk aplikasi SpendWise.
 class SpendWiseValidators {
   const SpendWiseValidators._();
 
-  /// Mengubah teks input nominal (mis. `"500000"` atau `"500.000"`) menjadi `double`.
   static double? parseCurrencyInput(String? rawValue) {
     if (rawValue == null) return null;
     final String digitsOnly = rawValue.replaceAll(RegExp(r'[^0-9]'), '');
@@ -10,7 +8,6 @@ class SpendWiseValidators {
     return double.tryParse(digitsOnly);
   }
 
-  /// Validasi nominal batas anggaran: wajib diisi dan bernilai > 0.
   static String? validatePositiveAmount(
     String? rawValue, {
     String fieldLabel = 'Batas anggaran',
@@ -31,7 +28,6 @@ class SpendWiseValidators {
     return null;
   }
 
-  /// Validasi pemilihan kategori pada form batas anggaran.
   static String? validateCategorySelection(int? categoryId) {
     if (categoryId == null || categoryId <= 0) {
       return 'Silakan pilih kategori terlebih dahulu.';
@@ -39,7 +35,6 @@ class SpendWiseValidators {
     return null;
   }
 
-  /// Validasi format periode standar `YYYY-MM`.
   static String? validatePeriodMonthYear(String? period) {
     if (period == null || period.trim().isEmpty) {
       return 'Periode anggaran wajib diisi.';

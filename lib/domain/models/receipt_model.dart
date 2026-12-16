@@ -1,10 +1,10 @@
 class Receipt {
-  final int? id;               
-  final int? expenseId;        
-  final String imagePath;     
+  final int? id;
+  final int? expenseId;
+  final String imagePath;
   final String note;
-  final DateTime createdAt;    
-  final double? extractedAmount; 
+  final DateTime createdAt;
+  final double? extractedAmount;
 
   Receipt({
     this.id,
