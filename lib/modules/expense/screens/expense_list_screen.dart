@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:spendwise/data/repositories/receipt_repository.dart';
 import 'package:spendwise/domain/models/category_model.dart';
 import 'package:spendwise/domain/models/expense_model.dart';
 import '../../../presentation/viewmodels/transaction_viewmodel.dart';
 import 'add_expense_screen.dart';
-import 'package:spendwise/data/repositories/receipt_repository.dart';
 
 class ExpenseListScreen extends StatefulWidget {
   final TransactionViewModel? viewModel;
@@ -47,36 +47,36 @@ class _ExpenseListScreenState extends State<ExpenseListScreen> {
   ];
 
   @override
-void initState() {
-  super.initState();
-  _ownsViewModel = widget.viewModel == null;
-  _viewModel = widget.viewModel ?? TransactionViewModel();
-  _viewModel.loadInitialData();
-  _viewModel.addListener(_loadReceiptCounts);
-  _loadReceiptCounts();
-}
-
-@override
-void dispose() {
-  _viewModel.removeListener(_loadReceiptCounts);
-  _searchController.dispose();
-  if (_ownsViewModel) {
-    _viewModel.dispose();
+  void initState() {
+    super.initState();
+    _ownsViewModel = widget.viewModel == null;
+    _viewModel = widget.viewModel ?? TransactionViewModel();
+    _viewModel.loadInitialData();
+    _viewModel.addListener(_loadReceiptCounts);
+    _loadReceiptCounts();
   }
-  super.dispose();
-}
 
-Future<void> _loadReceiptCounts() async {
-  try {
-    final all = await _receiptRepo.getAll();
-    final counts = <int?, int>{};
-    for (final r in all) {
-      counts[r.expenseId] = (counts[r.expenseId] ?? 0) + 1;
+  @override
+  void dispose() {
+    _viewModel.removeListener(_loadReceiptCounts);
+    _searchController.dispose();
+    if (_ownsViewModel) {
+      _viewModel.dispose();
     }
-    if (!mounted) return;
-    setState(() => _receiptCounts = counts);
-  } catch (_) {}
-}
+    super.dispose();
+  }
+
+  Future<void> _loadReceiptCounts() async {
+    try {
+      final all = await _receiptRepo.getAll();
+      final counts = <int?, int>{};
+      for (final r in all) {
+        counts[r.expenseId] = (counts[r.expenseId] ?? 0) + 1;
+      }
+      if (!mounted) return;
+      setState(() => _receiptCounts = counts);
+    } catch (_) {}
+  }
 
   void _showCenterDeleteOverlay(BuildContext context, String message) {
     final overlay = Overlay.of(context, rootOverlay: true);
@@ -537,7 +537,8 @@ Future<void> _loadReceiptCounts() async {
                                           ? expense.paymentMethod!.trim()
                                           : 'Tunai';
                                   final expenseId = expense.id;
-                                  final receiptCount = _receiptCounts[expenseId] ?? 0;
+                                  final receiptCount =
+                                      _receiptCounts[expenseId] ?? 0;
 
                                   return Dismissible(
                                     key: Key(

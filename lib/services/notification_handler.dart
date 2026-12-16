@@ -1,18 +1,18 @@
 import 'dart:developer' as developer;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import '../data/repositories/transaction_repository.dart';
 import 'package:spendwise/domain/models/expense_model.dart';
+import '../data/repositories/transaction_repository.dart';
 
 class NotificationHandler {
   static const MethodChannel _channel = MethodChannel('spendwise/notifikasi');
 
-  static String _lastNotificationText = "";
+  static String _lastNotificationText = '';
   static DateTime? _lastNotificationTime;
 
   static void startListening() {
     _channel.setMethodCallHandler((call) async {
-      if (call.method == "notifikasiMasuk") {
+      if (call.method == 'notifikasiMasuk') {
         final String info = call.arguments.toString();
 
         final List<String> lines = info.split('\n');
@@ -53,7 +53,7 @@ class NotificationHandler {
                   nominalMatch.group(1)!.replaceAll('.', '');
               final double amount = double.tryParse(nominalString) ?? 0.0;
 
-              String merchantName = "GoPay Merchant";
+              String merchantName = 'GoPay Merchant';
 
               final RegExp merchantRegexPay = RegExp(r'ke\s(.*?)\ssebesar');
               final Match? matchPay = merchantRegexPay.firstMatch(text);

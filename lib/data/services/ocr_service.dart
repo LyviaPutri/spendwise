@@ -61,8 +61,14 @@ class OcrService {
         low.contains('jumlah') ||
         low.contains('tagihan');
     const excluded = [
-      'sub', 'tunai', 'kembali',
-      'item', 'qty', 'disc', 'diskon', 'hemat',
+      'sub',
+      'tunai',
+      'kembali',
+      'item',
+      'qty',
+      'disc',
+      'diskon',
+      'hemat',
     ];
     return hasKeyword && !excluded.any(low.contains);
   }
@@ -80,7 +86,10 @@ class OcrService {
   }
 
   static List<double> _amountsBeside(
-      TextLine label, List<TextLine> lines, double slope) {
+    TextLine label,
+    List<TextLine> lines,
+    double slope,
+  ) {
     double rowY(TextLine l) =>
         l.boundingBox.center.dy - slope * l.boundingBox.center.dx;
 
