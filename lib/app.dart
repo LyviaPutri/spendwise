@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:spendwise/data/repositories/budget_repository.dart';
 import 'package:spendwise/data/repositories/budget_repository_impl.dart';
 import 'package:spendwise/data/services/db_helper.dart';
+import 'package:spendwise/data/services/permission_service.dart';
 import 'package:spendwise/domain/use_cases/calculate_budget_usage_use_case.dart';
 import 'package:spendwise/domain/use_cases/check_monthly_savings_use_case.dart';
 import 'package:spendwise/modules/expense/screens/add_expense_screen.dart';
@@ -36,6 +37,10 @@ class _SpendWiseAppState extends State<SpendWiseApp> {
       CheckMonthlySavingsUseCase(
         repository: BudgetRepositoryImpl(),
       ).checkOnAppOpen();
+      final navContext = navigatorKey.currentContext;
+      if (navContext != null) {
+        PermissionService.instance.showIntroIfNeeded(navContext);
+      }
     });
   }
 

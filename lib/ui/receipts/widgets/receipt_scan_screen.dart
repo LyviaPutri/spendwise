@@ -1,13 +1,14 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:spendwise/data/services/permission_service.dart';
 import 'package:spendwise/modules/expense/screens/add_expense_screen.dart';
 import '../../../data/services/ocr_service.dart';
 import '../../../data/services/receipt_file_service.dart';
 import '../../../data/services/receipt_guesser.dart';
 
 class ReceiptScanScreen extends StatefulWidget {
-  final ImageSource source; 
+  final ImageSource source;
   const ReceiptScanScreen({super.key, required this.source});
 
   @override
@@ -29,6 +30,15 @@ class _ReceiptScanScreenState extends State<ReceiptScanScreen> {
   }
 
   Future<void> _scan(ImageSource source) async {
+    if (source == ImageSource.camera) {
+      final granted = await PermissionService.instance.ensureCamera(context);
+      if (!mounted) return;
+      if (!granted) {
+        Navigator.pop(context);
+        return;
+      }
+    }
+
     final picked = await _picker.pickImage(
       source: source,
       maxWidth: 1600,
@@ -84,7 +94,7 @@ class _ReceiptScanScreenState extends State<ReceiptScanScreen> {
     if (saved == true && mounted) Navigator.pop(context, true);
   }
 
-    @override
+  @override
   Widget build(BuildContext context) {
     return const Scaffold(
       body: Center(

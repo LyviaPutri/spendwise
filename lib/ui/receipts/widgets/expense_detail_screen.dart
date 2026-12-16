@@ -10,6 +10,7 @@ import '../../../data/repositories/receipt_repository.dart';
 import '../../../data/services/receipt_file_service.dart';
 import '../../../data/services/receipt_validator.dart';
 import '../../../data/services/receipt_notification_service.dart';
+import 'package:spendwise/data/services/permission_service.dart';
 
 class ExpenseDetailScreen extends StatefulWidget {
   final Expense expense; 
@@ -78,6 +79,10 @@ class _ExpenseDetailScreenState extends State<ExpenseDetailScreen> {
   Future<void> _attachFromCamera() async {
     final int remaining = _remainingQuota();
     if (remaining <= 0) return;
+
+    final granted = await PermissionService.instance.ensureCamera(context);
+    if (!mounted) return;
+    if (!granted) return;
 
     final photo = await _picker.pickImage(
       source: ImageSource.camera,
