@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:spendwise/domain/use_cases/calculate_monthly_savings_use_case.dart';
@@ -17,7 +18,7 @@ class MonthlySavingsNotificationService {
     'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
   ];
 
-  String _namaBulan(String period) {
+  static String namaBulan(String period) {
     final parts = period.split('-');
     final bulan = int.tryParse(parts.length > 1 ? parts[1] : '') ?? 1;
     return '${_bulan[(bulan - 1).clamp(0, 11)]} ${parts.first}';
@@ -41,7 +42,12 @@ class MonthlySavingsNotificationService {
     );
 
     final nominal = BudgetFormatters.formatRupiah(savings.saved);
-    final bulan = _namaBulan(savings.period);
+    final bulan = namaBulan(savings.period);
+
+    final payload = jsonEncode({
+      'type': 'savings_alert',
+      'itemId': savings.period,
+    });
 
     try {
       final allowed = await _isAllowed();
@@ -54,6 +60,7 @@ class MonthlySavingsNotificationService {
         'Selamat, kamu hemat $nominal!',
         'Pengeluaran $bulan lebih rendah dari total anggaranmu. Pertahankan terus ya!',
         const NotificationDetails(android: androidDetails),
+        payload: payload,
       );
       return true;
     } catch (e) {

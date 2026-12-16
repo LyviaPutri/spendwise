@@ -9,6 +9,7 @@ import 'package:spendwise/ui/budgets/view_models/budget_viewmodel.dart';
 import 'package:spendwise/ui/budgets/widgets/budget_formatters.dart';
 import 'package:spendwise/ui/budgets/widgets/budget_screen.dart';
 import 'package:spendwise/ui/budgets/widgets/budget_warning_modal.dart';
+import 'package:spendwise/ui/receipts/widgets/savings_alert_handler.dart';
 
 class BudgetNotificationService {
   BudgetNotificationService._();
@@ -152,6 +153,10 @@ class BudgetNotificationService {
     if (navigator == null || context == null) return;
 
     final String type = (payload['type'] ?? '').toString().trim();
+    if (type == 'savings_alert') {
+      showSavingsFromPayload(payload);
+      return;
+    }
     if (type != 'budget_alert') return;
 
     final String itemId = (payload['itemId'] ?? '').toString().trim();

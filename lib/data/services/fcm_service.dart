@@ -5,6 +5,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:spendwise/ui/receipts/widgets/savings_alert_handler.dart';
 import '../../app.dart';
 import 'api_client.dart';
 
@@ -59,6 +60,10 @@ class FcmService {
         try {
           final decoded = jsonDecode(payload);
           if (decoded is Map<String, dynamic>) {
+            if (decoded['type'] == 'savings_alert') {
+              showSavingsFromPayload(decoded);
+              return;
+            }
             _navigateToDetail(
               type: decoded['type']?.toString() ?? 'daily_reminder',
               itemId: decoded['itemId']?.toString() ?? '-',
@@ -197,6 +202,11 @@ class FcmService {
   void _handleMessageTap(RemoteMessage message) {
     final String? type = message.data['type'];
     final String? itemId = message.data['itemId'] ?? message.data['id'];
+
+    if (type == 'savings_alert') {
+      showSavingsFromPayload(Map<String, dynamic>.from(message.data));
+      return;
+    }
 
     if (type == 'detail' ||
         type == 'budget_alert' ||
