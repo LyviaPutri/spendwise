@@ -19,7 +19,9 @@ class NotificationHandler {
         if (lines.length >= 3) {
           final String pack = lines[0].replaceFirst('Dari: ', '').trim();
           final String title = lines[1].replaceFirst('Judul: ', '').trim();
-          final String text = lines[2].replaceFirst('Isi: ', '').trim();
+          final String text = lines.length > 3
+              ? lines.sublist(2).join('\n').replaceFirst('Isi: ', '').trim()
+              : lines[2].replaceFirst('Isi: ', '').trim();
 
           if (kDebugMode) {
             developer.log(
@@ -42,23 +44,45 @@ class NotificationHandler {
           }
 
           if (pack == 'com.gojek.app' || pack == 'com.gojek.gopay') {
-            final RegExp nominalRegex = RegExp(r'Rp\s?([\d\.]+)');
+            final RegExp nominalRegex = RegExp(r'Rp\s?([\d.,]+)');
             final Match? nominalMatch = nominalRegex.firstMatch(text);
 
             if (nominalMatch != null) {
               _lastNotificationText = text;
               _lastNotificationTime = now;
 
-              final String nominalString =
-                  nominalMatch.group(1)!.replaceAll('.', '');
-              final double amount = double.tryParse(nominalString) ?? 0.0;
+              String rawNominal = nominalMatch.group(1)!.trim();
+              if (rawNominal.contains(',') && rawNominal.contains('.')) {
+                rawNominal = rawNominal.replaceAll('.', '').replaceAll(',', '.');
+              } else if (rawNominal.contains(',')) {
+                final parts = rawNominal.split(',');
+                if (parts.last.length == 2) {
+                  rawNominal =
+                      '${parts.first.replaceAll('.', '')}.${parts.last}';
+                } else {
+                  rawNominal = rawNominal.replaceAll(',', '');
+                }
+              } else {
+                rawNominal = rawNominal.replaceAll('.', '');
+              }
+
+              final double amount = double.tryParse(rawNominal) ?? 0.0;
+              if (amount <= 0) {
+                if (kDebugMode) {
+                  developer.log(
+                    'Nominal tidak valid ($rawNominal) pada notifikasi Gojek ini.',
+                    name: 'spendwise.gopay_handler',
+                  );
+                }
+                return;
+              }
 
               String merchantName = 'GoPay Merchant';
 
               final RegExp merchantRegexPay = RegExp(r'ke\s(.*?)\ssebesar');
               final Match? matchPay = merchantRegexPay.firstMatch(text);
 
-              final RegExp merchantRegexTransfer = RegExp(r'ke\s([^.]+)');
+              final RegExp merchantRegexTransfer = RegExp(r'ke\s([^.\n]+)');
               final Match? matchTransfer = merchantRegexTransfer.firstMatch(text);
 
               if (matchPay != null) {
@@ -90,12 +114,12 @@ class NotificationHandler {
                 if (kDebugMode) {
                   if (isSynced) {
                     developer.log(
-                      'Berhasil disimpan ke SQLite Lokal dan disinkronisasi ke Server',
+                      'Berhasil disimpan ke SQLite Lokal dan dijadwalkan sinkronisasi ke Server',
                       name: 'spendwise.gopay_handler',
                     );
                   } else {
                     developer.log(
-                      'Berhasil disimpan ke SQLite Lokal; sinkronisasi server tertunda (cek IP/Koneksi)',
+                      'Gagal menyimpan ke SQLite Lokal',
                       name: 'spendwise.gopay_handler',
                     );
                   }

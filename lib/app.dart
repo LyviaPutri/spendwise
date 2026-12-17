@@ -20,7 +20,7 @@ class SpendWiseApp extends StatefulWidget {
 
   static const String homeRoute = '/';
   static const String detailRoute = '/detail';
-  static const String receiptGalleryRoute = '/receipts';
+  
 
   @override
   State<SpendWiseApp> createState() => _SpendWiseAppState();
