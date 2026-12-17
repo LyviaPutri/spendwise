@@ -10,7 +10,6 @@ import 'package:spendwise/modules/expense/screens/add_expense_screen.dart';
 import 'package:spendwise/modules/expense/screens/main_navigation.dart';
 import 'package:spendwise/services/notification_handler.dart';
 import 'package:spendwise/ui/budgets/view_models/budget_viewmodel.dart';
-import 'package:spendwise/ui/receipts/widgets/receipt_gallery_screen.dart';
 import 'data/services/fcm_service.dart';
 
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
@@ -75,18 +74,7 @@ class _SpendWiseAppState extends State<SpendWiseApp> {
                 builder: (_) => const MainNavigation(),
                 settings: settings,
               );
-            case SpendWiseApp.receiptGalleryRoute:
-              {
-                final args = settings.arguments;
-                int? receiptId;
-                if (args is Map) {
-                  receiptId = int.tryParse(args['itemId']?.toString() ?? '');
-                }
-                return MaterialPageRoute<void>(
-                  builder: (_) => ReceiptGalleryScreen(receiptId: receiptId),
-                  settings: settings,
-                );
-              }
+            
             case SpendWiseApp.detailRoute:
               return MaterialPageRoute<void>(
                 builder: (_) => const AddExpenseScreen(),

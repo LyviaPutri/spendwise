@@ -273,7 +273,6 @@ class FcmService {
     }
 
     if (type == 'detail' ||
-        type == 'receipt_gallery' ||
         type == 'daily_reminder') {
       _navigateToDetail(
         type: type ?? 'daily_reminder',
@@ -294,13 +293,7 @@ class FcmService {
     required String type,
     required String itemId,
   }) {
-    if (type == 'receipt_gallery') {
-      navigatorKey.currentState?.pushNamed(
-        SpendWiseApp.receiptGalleryRoute,
-        arguments: {'type': type, 'itemId': itemId},
-      );
-      return;
-    }
+
     navigatorKey.currentState?.pushNamed(
       SpendWiseApp.detailRoute,
       arguments: {'type': type, 'itemId': itemId},
